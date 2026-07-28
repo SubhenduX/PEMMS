@@ -1,0 +1,10 @@
+{
+  "name": "PEMMS - Plant Engineering & Maintenance Management System",
+  "description": "Industrial Computerized Maintenance Management System (CMMS) for manufacturing plants. Features Machine 360, Daily HMR & Logs, Breakdown Lifecycle, PM Planner & Execution, Spare Parts, EHS Safety, Training & AI Diagnostics.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
