@@ -380,7 +380,7 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
               </thead>
               <tbody className="divide-y divide-slate-800">
                 {paginatedBreakdowns.map(bd => (
-                  <tr key={bd.id} onClick={() => handleOpenModal(bd)} className="hover:bg-slate-800/60 cursor-pointer">
+                  <tr key={bd.id} onClick={() => onViewBreakdownDetail(bd.id)} className="hover:bg-slate-800/60 cursor-pointer">
                     <td className="p-3.5 font-bold text-sky-400">{bd.code}</td>
                     <td className="p-3.5">
                       <div className="font-bold text-slate-200">{bd.machineCode}</div>
