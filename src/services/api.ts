@@ -154,6 +154,10 @@ export const ApiService = {
     apiGet<HmrLog[]>('/hmr', machineId ? { machineId } : undefined),
   logHmr: (data: Omit<HmrLog, 'id' | 'operatingHours'>): Promise<{ success: boolean; id: string; operatingHours: number }> =>
     apiPost('/hmr', data),
+  updateHmrLog: (log: Partial<HmrLog> & { id: string }): Promise<{ success: boolean }> =>
+    apiPut(`/hmr/${log.id}`, log),
+  deleteHmrLog: (id: string): Promise<{ success: boolean }> =>
+    apiDelete(`/hmr/${id}`),
 
   getDailyLogs: (machineId?: string, date?: string): Promise<DailyLog[]> =>
     apiGet<DailyLog[]>('/daily-logs', { machineId, date }),

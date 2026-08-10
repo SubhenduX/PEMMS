@@ -193,7 +193,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
     const newDoc = {
       id: `doc-${Date.now()}`,
       title: docTitle.trim(),
-      type: docType,
+      type: docType as any,
       uploadedAt: new Date().toISOString().split('T')[0],
       url: docUrl || '#'
     };
@@ -213,11 +213,11 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
 
   // If a Machine 360 view is active
   if (activeMachine) {
-    const hmrLogs = StorageService.getHmrLogs(activeMachine.id);
-    const bds = StorageService.getBreakdowns(activeMachine.id);
-    const pms = StorageService.getPmSchedules(activeMachine.id);
-    const pmExecutions = StorageService.getPmExecutions(activeMachine.id);
-    const dailyLogs = StorageService.getDailyLogs(activeMachine.id);
+    const hmrLogs = StorageService.getHmrLogs().filter(h => h.machineId === activeMachine.id || h.machineCode === activeMachine.code);
+    const bds = StorageService.getBreakdowns().filter(b => b.machineId === activeMachine.id || b.machineCode === activeMachine.code);
+    const pms = StorageService.getPmSchedules().filter(p => p.machineId === activeMachine.id || p.machineCode === activeMachine.code);
+    const pmExecutions = StorageService.getPmExecutions().filter(p => p.machineId === activeMachine.id || p.machineCode === activeMachine.code);
+    const dailyLogs = StorageService.getDailyLogs().filter(l => l.machineId === activeMachine.id || l.machineCode === activeMachine.code);
     const machinePartsUsed = StorageService.getSparePartsUsed().filter(u => u.machineId === activeMachine.id || u.machineCode === activeMachine.code);
 
     return (

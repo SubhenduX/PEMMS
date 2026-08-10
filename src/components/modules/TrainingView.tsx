@@ -17,12 +17,15 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ currentUser, onDataC
   const [editingTraining, setEditingTraining] = useState<TrainingRecord | null>(null);
   const [search, setSearch] = useState('');
 
+  const trainers = settings.trainers || ['Internal OEM Trainer', 'External OEM Specialist'];
+  const competencyRatings = settings.competencyRatings || ['Level 1 - Trainee', 'Level 2 - Supervised', 'Level 3 - Independent'];
+
   // Form Fields
   const [title, setTitle] = useState('');
-  const [trainer, setTrainer] = useState(settings.trainers[0] || 'Internal OEM Trainer');
+  const [trainer, setTrainer] = useState(trainers[0] || 'Internal OEM Trainer');
   const [traineeNames, setTraineeNames] = useState('');
   const [trainingDate, setTrainingDate] = useState(new Date().toISOString().split('T')[0]);
-  const [competencyRating, setCompetencyRating] = useState(settings.competencyRatings[0] || 'Level 3 - Independent');
+  const [competencyRating, setCompetencyRating] = useState(competencyRatings[0] || 'Level 3 - Independent');
   const [sessionDetails, setSessionDetails] = useState('');
 
   // Pagination State
@@ -34,17 +37,17 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ currentUser, onDataC
       setEditingTraining(record);
       setTitle(record.title);
       setTrainer(record.trainer);
-      setTraineeNames(record.traineeNames);
+      setTraineeNames(record.traineeNames || (record as any).trainees || '');
       setTrainingDate(record.trainingDate);
-      setCompetencyRating(record.competencyRating);
-      setSessionDetails(record.sessionDetails);
+      setCompetencyRating(record.competencyRating || (record as any).rating || competencyRatings[0]);
+      setSessionDetails(record.sessionDetails || (record as any).syllabus || '');
     } else {
       setEditingTraining(null);
       setTitle('');
-      setTrainer(settings.trainers[0] || 'Internal OEM Trainer');
+      setTrainer(trainers[0] || 'Internal OEM Trainer');
       setTraineeNames('');
       setTrainingDate(new Date().toISOString().split('T')[0]);
-      setCompetencyRating(settings.competencyRatings[0] || 'Level 3 - Independent');
+      setCompetencyRating(competencyRatings[0] || 'Level 3 - Independent');
       setSessionDetails('');
     }
     setIsModalOpen(true);
@@ -112,7 +115,7 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ currentUser, onDataC
         </div>
 
         <button
-          onClick={handleOpenModal}
+          onClick={() => handleOpenModal()}
           className="bg-sky-600 hover:bg-sky-500 text-white font-semibold px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow-sm shrink-0"
         >
           <Plus className="w-4 h-4" />
@@ -241,7 +244,7 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ currentUser, onDataC
                     onChange={(e) => setTrainer(e.target.value)}
                     className="w-full bg-slate-800 border border-slate-700 rounded p-2 text-xs text-slate-200 font-semibold"
                   >
-                    {settings.trainers.map((tr, idx) => (
+                    {trainers.map((tr, idx) => (
                       <option key={idx} value={tr}>{tr}</option>
                     ))}
                   </select>
@@ -278,7 +281,7 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ currentUser, onDataC
                   onChange={(e) => setCompetencyRating(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded p-2 text-xs text-slate-200 font-semibold text-emerald-300"
                 >
-                  {settings.competencyRatings.map((cr, idx) => (
+                  {competencyRatings.map((cr, idx) => (
                     <option key={idx} value={cr}>{cr}</option>
                   ))}
                 </select>

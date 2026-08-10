@@ -153,7 +153,7 @@ export const PmView: React.FC<PmViewProps> = ({ currentUser, onDataChanged, onVi
     const newTaskItem: PmChecklistItem = {
       id: newTaskId,
       task: newTaskText.trim(),
-      type: newTaskType,
+      type: newTaskType as any,
       expectedStandard: newTaskStandard.trim() || undefined
     };
     setExecChecklistTasks(prev => [...prev, newTaskItem]);

@@ -19,13 +19,17 @@ export const MachineIssuesView: React.FC<MachineIssuesViewProps> = ({ currentUse
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
+  const severities = settings.issueSeverities || ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
+  const tagTypes = settings.issueTagTypes || ['Red Tag', 'Yellow Tag'];
+  const issueStatuses = settings.issueStatuses || ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
+
   // Form State
   const [machineId, setMachineId] = useState(machines[0]?.id || '');
   const [reporterName, setReporterName] = useState(currentUser.name);
-  const [severity, setSeverity] = useState(settings.issueSeverities[0] || 'CRITICAL');
-  const [tagType, setTagType] = useState(settings.issueTagTypes[0] || 'RED TAG (ENGINEERING)');
+  const [severity, setSeverity] = useState(severities[0] || 'CRITICAL');
+  const [tagType, setTagType] = useState(tagTypes[0] || 'Red Tag');
   const [description, setDescription] = useState('');
-  const [status, setStatus] = useState(settings.issueStatuses[0] || 'OPEN');
+  const [status, setStatus] = useState(issueStatuses[0] || 'OPEN');
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -35,19 +39,19 @@ export const MachineIssuesView: React.FC<MachineIssuesViewProps> = ({ currentUse
     if (iss) {
       setEditingIssue(iss);
       setMachineId(iss.machineId);
-      setReporterName(iss.reporterName);
+      setReporterName(iss.reporterName || currentUser.name);
       setSeverity(iss.severity);
-      setTagType(iss.tagType);
+      setTagType(iss.tagType || tagTypes[0]);
       setDescription(iss.description);
       setStatus(iss.status);
     } else {
       setEditingIssue(null);
       setMachineId(machines[0]?.id || '');
       setReporterName(currentUser.name);
-      setSeverity(settings.issueSeverities[0] || 'CRITICAL');
-      setTagType(settings.issueTagTypes[0] || 'RED TAG (ENGINEERING)');
+      setSeverity(severities[0] || 'CRITICAL');
+      setTagType(tagTypes[0] || 'Red Tag');
       setDescription('');
-      setStatus(settings.issueStatuses[0] || 'OPEN');
+      setStatus(issueStatuses[0] || 'OPEN');
     }
     setIsModalOpen(true);
   };
@@ -95,7 +99,7 @@ export const MachineIssuesView: React.FC<MachineIssuesViewProps> = ({ currentUse
     const matchesSearch = 
       i.machineName.toLowerCase().includes(search.toLowerCase()) ||
       i.machineCode.toLowerCase().includes(search.toLowerCase()) ||
-      i.reporterName.toLowerCase().includes(search.toLowerCase()) ||
+      (i.reporterName || '').toLowerCase().includes(search.toLowerCase()) ||
       i.description.toLowerCase().includes(search.toLowerCase()) ||
       (i.code && i.code.toLowerCase().includes(search.toLowerCase()));
 
@@ -112,12 +116,12 @@ export const MachineIssuesView: React.FC<MachineIssuesViewProps> = ({ currentUse
   return (
     <div className="space-y-6">
       
-      {/* Header */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      {/* Header Banner */}
+      <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-sm">
         <div>
           <h2 className="text-base font-bold text-white flex items-center gap-2">
             <Tag className="w-5 h-5 text-amber-400" />
-            Machine Issues & Defect Tagging ({issues.length})
+            Machine Issues &amp; Defect Tagging ({issues.length})
           </h2>
           <p className="text-xs text-slate-400 mt-1">
             Log equipment defects, operator autonomous maintenance tags, severity levels, and track resolution status.
@@ -125,7 +129,7 @@ export const MachineIssuesView: React.FC<MachineIssuesViewProps> = ({ currentUse
         </div>
 
         <button
-          onClick={handleOpenModal}
+          onClick={() => handleOpenModal()}
           className="bg-amber-600 hover:bg-amber-500 text-white font-semibold px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow-sm shrink-0"
         >
           <Plus className="w-4 h-4" />
@@ -134,27 +138,26 @@ export const MachineIssuesView: React.FC<MachineIssuesViewProps> = ({ currentUse
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-slate-900 border border-slate-800 p-3 rounded-xl flex flex-col md:flex-row gap-3 items-center">
+      <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
           <input
             type="text"
-            placeholder="Search equipment, code, reporter name, or issue description..."
+            placeholder="Search issues by equipment, reporter, or defect tag description..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs pl-9 pr-3 py-2 rounded-lg focus:outline-none"
+            className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-500"
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full md:w-auto">
-          <Filter className="w-4 h-4 text-slate-400" />
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="bg-slate-800 border border-slate-700 text-slate-200 text-xs px-3 py-2 rounded-lg font-semibold"
           >
             <option value="ALL">All Statuses</option>
-            {settings.issueStatuses.map((st, idx) => (
+            {issueStatuses.map((st, idx) => (
               <option key={idx} value={st}>{st}</option>
             ))}
           </select>
@@ -280,7 +283,7 @@ export const MachineIssuesView: React.FC<MachineIssuesViewProps> = ({ currentUse
                     onChange={(e) => setSeverity(e.target.value)}
                     className="w-full bg-slate-800 border border-slate-700 rounded p-2 text-xs text-slate-200 font-semibold"
                   >
-                    {settings.issueSeverities.map((sev, idx) => (
+                    {severities.map((sev, idx) => (
                       <option key={idx} value={sev}>{sev}</option>
                     ))}
                   </select>
@@ -293,7 +296,7 @@ export const MachineIssuesView: React.FC<MachineIssuesViewProps> = ({ currentUse
                     onChange={(e) => setTagType(e.target.value)}
                     className="w-full bg-slate-800 border border-slate-700 rounded p-2 text-xs text-slate-200 font-semibold text-amber-300"
                   >
-                    {settings.issueTagTypes.map((tag, idx) => (
+                    {tagTypes.map((tag, idx) => (
                       <option key={idx} value={tag}>{tag}</option>
                     ))}
                   </select>
@@ -307,7 +310,7 @@ export const MachineIssuesView: React.FC<MachineIssuesViewProps> = ({ currentUse
                   onChange={(e) => setStatus(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded p-2 text-xs text-slate-200 font-semibold text-emerald-400"
                 >
-                  {settings.issueStatuses.map((st, idx) => (
+                  {issueStatuses.map((st, idx) => (
                     <option key={idx} value={st}>{st}</option>
                   ))}
                 </select>

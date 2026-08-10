@@ -14,6 +14,7 @@ export interface User {
   department: string;
   shift: string;
   password?: string;
+  approved?: boolean;
 }
 
 export type MachineStatus = 'RUNNING' | 'IDLE' | 'DOWN' | 'UNDER_MAINTENANCE';
@@ -89,6 +90,8 @@ export interface DailyLog {
   anomaliesReported?: string;
   remarks: string; // Shift Remarks / Observations *
   loggedAt: string;
+  isDraft?: boolean;
+  status?: 'DRAFT' | 'SUBMITTED';
 }
 
 export interface SparePartUsedLog {

@@ -14,12 +14,17 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const user = await env.DB
     .prepare('SELECT * FROM users WHERE email = ? AND deleted_at IS NULL')
     .bind(email.toLowerCase().trim())
-    .first<Record<string, string>>();
+    .first<Record<string, any>>();
 
   if (!user) return err('Invalid email or password', 401);
 
   // Demo: plaintext password check (production would use bcrypt/argon2)
   if (user.password_hash !== password) return err('Invalid email or password', 401);
+
+  // Check user approval status if explicitly set to 0 or false
+  if (user.approved !== undefined && user.approved !== null && (user.approved === 0 || user.approved === false || user.approved === '0')) {
+    return err('Your account is pending admin approval. Please contact a plant manager or administrator.', 403);
+  }
 
   await logAudit(env.DB, user.id, user.name, user.role, 'LOGIN', 'Auth', `User logged in from ${request.headers.get('cf-connecting-ip') || 'unknown IP'}`);
 
@@ -35,6 +40,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       department: safeUser.department,
       shift: safeUser.shift,
       avatar: safeUser.avatar ?? null,
+      approved: safeUser.approved !== undefined ? Boolean(Number(safeUser.approved)) : true,
     }
   });
 };

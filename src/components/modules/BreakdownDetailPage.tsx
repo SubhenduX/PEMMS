@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import {
   ArrowLeft, Printer, Wrench, Clock, AlertTriangle, User,
   DollarSign, Image as ImageIcon, Sparkles, Building2,
-  Edit, Save, X, CheckCircle2
+  Edit, Save, X, CheckCircle2, Download, Plus, Trash2
 } from 'lucide-react';
 import { StorageService } from '../../services/storage';
-import { User as UserType, Breakdown } from '../../types';
+import { User as UserType, Breakdown, BreakdownPhoto } from '../../types';
+import { ImagePreviewModal } from '../common/ImagePreviewModal';
 
 interface BreakdownDetailPageProps {
   breakdownId: string;
@@ -34,6 +35,9 @@ export const BreakdownDetailPage: React.FC<BreakdownDetailPageProps> = ({
     ? settings.breakdownStatuses
     : ['REPORTED', 'ASSIGNED', 'IN_PROGRESS', 'WAITING_PARTS', 'TESTING', 'COMPLETED', 'CLOSED'];
 
+  // Photo Lightbox state
+  const [previewPhotoIndex, setPreviewPhotoIndex] = useState<number | null>(null);
+
   // ── Edit mode state ─────────────────────────────────────────────────────────
   const [isEditing, setIsEditing] = useState(false);
   const [editStatus, setEditStatus] = useState('');
@@ -45,6 +49,9 @@ export const BreakdownDetailPage: React.FC<BreakdownDetailPageProps> = ({
   const [editActionTaken, setEditActionTaken] = useState('');
   const [editDowntimeStart, setEditDowntimeStart] = useState('');
   const [editDowntimeEnd, setEditDowntimeEnd] = useState('');
+  const [editPhotos, setEditPhotos] = useState<BreakdownPhoto[]>([]);
+  const [newPhotoUrl, setNewPhotoUrl] = useState('');
+  const [newPhotoTag, setNewPhotoTag] = useState('FAILURE_LOCATION');
 
   const handleStartEdit = () => {
     if (!breakdown) return;
@@ -57,10 +64,28 @@ export const BreakdownDetailPage: React.FC<BreakdownDetailPageProps> = ({
     setEditActionTaken(breakdown.actionTaken || '');
     setEditDowntimeStart(breakdown.downtimeStart ? new Date(breakdown.downtimeStart).toISOString().slice(0, 16) : '');
     setEditDowntimeEnd(breakdown.downtimeEnd ? new Date(breakdown.downtimeEnd).toISOString().slice(0, 16) : '');
+    setEditPhotos(breakdown.photos || []);
     setIsEditing(true);
   };
 
   const handleCancelEdit = () => setIsEditing(false);
+
+  const handleAddPhoto = () => {
+    if (!newPhotoUrl.trim()) return;
+    const p: BreakdownPhoto = {
+      id: 'photo_' + Date.now(),
+      url: newPhotoUrl.trim(),
+      fileName: `inspection_${Date.now()}.jpg`,
+      tag: newPhotoTag,
+      uploadedAt: new Date().toISOString(),
+    };
+    setEditPhotos([...editPhotos, p]);
+    setNewPhotoUrl('');
+  };
+
+  const handleRemovePhoto = (id: string) => {
+    setEditPhotos(editPhotos.filter(p => p.id !== id));
+  };
 
   const handleSave = (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -76,6 +101,7 @@ export const BreakdownDetailPage: React.FC<BreakdownDetailPageProps> = ({
       actionTaken: editActionTaken,
       downtimeStart: new Date(editDowntimeStart).toISOString(),
       downtimeEnd: editDowntimeEnd ? new Date(editDowntimeEnd).toISOString() : undefined,
+      photos: editPhotos,
       updatedAt: new Date().toISOString(),
     };
     StorageService.saveBreakdown(updated, currentUser);
@@ -317,26 +343,57 @@ export const BreakdownDetailPage: React.FC<BreakdownDetailPageProps> = ({
               </div>
             </div>
 
-            {/* Downtime Timestamps */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1.5">Downtime Start</label>
+            {/* Photos Upload & Management */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 mb-1.5">Attach Breakdown / Repair Photos</label>
+              <div className="flex flex-col sm:flex-row gap-2 mb-3">
                 <input
-                  type="datetime-local"
-                  value={editDowntimeStart}
-                  onChange={e => setEditDowntimeStart(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:border-sky-500 outline-none"
+                  type="url"
+                  placeholder="Paste photo image URL (e.g. https://...)"
+                  value={newPhotoUrl}
+                  onChange={e => setNewPhotoUrl(e.target.value)}
+                  className="flex-1 bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:border-sky-500 outline-none"
                 />
+                <select
+                  value={newPhotoTag}
+                  onChange={e => setNewPhotoTag(e.target.value)}
+                  className="bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:border-sky-500 outline-none"
+                >
+                  <option value="FAILURE_LOCATION">Failure Location</option>
+                  <option value="DAMAGE_INSPECTION">Damage Inspection</option>
+                  <option value="REPAIRED_COMPONENT">Repaired Component</option>
+                  <option value="TESTING_VERIFICATION">Testing Verification</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={handleAddPhoto}
+                  className="px-4 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1 shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add Photo</span>
+                </button>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1.5">Downtime End (leave blank if unresolved)</label>
-                <input
-                  type="datetime-local"
-                  value={editDowntimeEnd}
-                  onChange={e => setEditDowntimeEnd(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:border-sky-500 outline-none"
-                />
-              </div>
+
+              {editPhotos.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-800/60 border border-slate-700/60 p-3 rounded-xl">
+                  {editPhotos.map(photo => (
+                    <div key={photo.id} className="relative group bg-slate-950 p-2 rounded-lg border border-slate-800 space-y-1">
+                      <img src={photo.url} alt={photo.fileName} className="w-full h-24 object-cover rounded" />
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="font-bold text-amber-400 truncate">{photo.tag}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemovePhoto(photo.id)}
+                          className="text-rose-400 hover:text-rose-300 p-0.5"
+                          title="Remove Photo"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
           </form>
@@ -550,17 +607,34 @@ export const BreakdownDetailPage: React.FC<BreakdownDetailPageProps> = ({
           </div>
         )}
 
-        {/* Photos */}
+        {/* Clickable Photos with Lightbox Modal */}
         {breakdown.photos && breakdown.photos.length > 0 && (
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-              <ImageIcon className="w-4 h-4 text-sky-400" />
-              <span>Inspection Photos ({breakdown.photos.length})</span>
-            </h4>
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-sky-400" />
+                <span>Inspection Photos ({breakdown.photos.length})</span>
+              </h4>
+              <span className="text-[11px] text-sky-400 font-semibold">Click photo to view full screen &amp; download</span>
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {breakdown.photos.map(photo => (
-                <div key={photo.id} className="bg-slate-950 p-2 rounded-lg border border-slate-800 space-y-1">
-                  <img src={photo.url} alt={photo.fileName} className="w-full h-28 object-cover rounded" />
+              {breakdown.photos.map((photo, idx) => (
+                <div
+                  key={photo.id}
+                  onClick={() => setPreviewPhotoIndex(idx)}
+                  className="bg-slate-950 p-2 rounded-xl border border-slate-800 hover:border-sky-500 cursor-pointer group transition-all space-y-1.5 relative overflow-hidden"
+                >
+                  <div className="relative overflow-hidden rounded-lg">
+                    <img
+                      src={photo.url}
+                      alt={photo.fileName}
+                      className="w-full h-28 object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 text-white font-bold text-xs">
+                      <Download className="w-4 h-4 text-sky-400" />
+                      <span>View &amp; Download</span>
+                    </div>
+                  </div>
                   <div className="flex items-center justify-between text-[10px]">
                     <span className="font-bold text-amber-400 truncate">{photo.tag}</span>
                     <span className="text-slate-500">{new Date(photo.uploadedAt).toLocaleDateString()}</span>
@@ -588,6 +662,15 @@ export const BreakdownDetailPage: React.FC<BreakdownDetailPageProps> = ({
         </div>
 
       </div>
+
+      {/* Lightbox Photo Preview Modal */}
+      {previewPhotoIndex !== null && breakdown.photos && (
+        <ImagePreviewModal
+          photos={breakdown.photos}
+          initialIndex={previewPhotoIndex}
+          onClose={() => setPreviewPhotoIndex(null)}
+        />
+      )}
     </div>
   );
 };

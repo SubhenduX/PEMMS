@@ -229,18 +229,24 @@ export function createStorageServiceShim(data: DataContextType) {
     saveMachine: (machine: any, _user?: any) => withRefresh(api.saveMachine(machine)),
     addMachine: (machine: any, _user?: any) => withRefresh(api.saveMachine(machine)),
     updateMachine: (machine: any, _user?: any) => withRefresh(api.saveMachine(machine)),
+    updateMachineStatus: (id: string, status: any, _user?: any) => {
+      const machine = data.machines.find(m => m.id === id);
+      if (machine) withRefresh(api.saveMachine({ ...machine, status }));
+    },
     deleteMachine: (id: string, _user?: any) => withRefresh(api.deleteMachine(id)),
 
     // HMR
-    logHmr: (machineId: string, currentHmr: number, user: User) => {
+    logHmr: (machineId: string, currentHmr: number, user: User, shift?: string, notes?: string) => {
       const machine = data.machines.find(m => m.id === machineId);
       const prev = machine?.runningHmr || 0;
       withRefresh(api.logHmr({
         machineId, machineCode: machine?.code || '', machineName: machine?.name || '',
         previousHmr: prev, currentHmr, loggedBy: user?.name || '',
-        loggedAt: new Date().toISOString(), shift: user?.shift || 'Shift A',
+        loggedAt: new Date().toISOString(), shift: shift || user?.shift || 'Shift A', notes: notes || undefined
       }));
     },
+    updateHmrLog: (log: any, _user?: any) => withRefresh(api.updateHmrLog(log)),
+    deleteHmrLog: (id: string, _user?: any) => withRefresh(api.deleteHmrLog(id)),
 
     // Daily Logs
     addDailyLog: (log: any, _user?: any) => withRefresh(api.saveDailyLog(log)),
@@ -263,6 +269,7 @@ export function createStorageServiceShim(data: DataContextType) {
     // PM Executions
     savePmExecution: (e: any, _user?: any) => withRefresh(api.savePmExecution(e)),
     addPmExecution: (e: any, _user?: any) => withRefresh(api.savePmExecution(e)),
+    deletePmExecution: (id: string, _user?: any) => {},
 
     // PM Checklists
     savePmMasterChecklist: (cl: any, _user?: any) => withRefresh(api.savePmMasterChecklist(cl)),

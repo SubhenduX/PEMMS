@@ -3,17 +3,14 @@ import {
   ShieldCheck, 
   Wrench, 
   Lock, 
-  UserCheck, 
   Mail, 
   Eye, 
   EyeOff, 
-  ArrowRight, 
   UserPlus, 
-  Building2, 
-  Sparkles,
   CheckCircle2,
   KeyRound,
-  Shield
+  Shield,
+  Clock
 } from 'lucide-react';
 import { User, UserRole } from '../../types';
 import { ApiService } from '../../services/api';
@@ -22,51 +19,8 @@ interface LoginPageProps {
   onLoginSuccess: (user: User) => void;
 }
 
-const DEMO_USERS: User[] = [
-  {
-    id: 'usr_admin_1',
-    name: 'Subhendu Pradhan',
-    email: 'subhendu@plant.engg.co.in',
-    role: 'ADMIN',
-    department: 'Plant Management',
-    shift: 'Shift A',
-  },
-  {
-    id: 'usr_mgr_1',
-    name: 'Rajesh Kumar',
-    email: 'rajesh.maint@plant.engg.co.in',
-    role: 'MAINTENANCE_MANAGER',
-    department: 'Maintenance',
-    shift: 'Shift A',
-  },
-  {
-    id: 'usr_eng_1',
-    name: 'Amit Verma',
-    email: 'amit.engg@plant.engg.co.in',
-    role: 'PLANT_ENGINEER',
-    department: 'Engineering & PM',
-    shift: 'Shift A',
-  },
-  {
-    id: 'usr_tech_1',
-    name: 'Suresh Patel',
-    email: 'suresh.tech@plant.engg.co.in',
-    role: 'TECHNICIAN',
-    department: 'Mechanical Maintenance',
-    shift: 'Shift A',
-  },
-  {
-    id: 'usr_op_1',
-    name: 'Vikram Singh',
-    email: 'vikram.op@plant.engg.co.in',
-    role: 'OPERATOR',
-    department: 'CNC Machining Bay',
-    shift: 'Shift A',
-  },
-];
-
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
-  const [activeTab, setActiveTab] = useState<'login' | 'demo' | 'register'>('demo');
+  const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
   
   // Login Form
   const [email, setEmail] = useState('subhendu@plant.engg.co.in');
@@ -83,8 +37,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [regPassword, setRegPassword] = useState('');
   const [regSuccess, setRegSuccess] = useState(false);
 
-  const [isLoading, setIsLoading] = React.useState(false);
-  const users = DEMO_USERS;
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,31 +45,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     setIsLoading(true);
     try {
       const user = await ApiService.login(email.trim(), password);
+      if (user.approved === false) {
+        setError('Your account registration is pending admin approval. Please contact a plant manager or administrator.');
+        return;
+      }
       onLoginSuccess(user);
     } catch (err: any) {
-      setError(err.message || 'Invalid email or password. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleDemoSelect = async (demoUser: User) => {
-    setError(null);
-    setIsLoading(true);
-    try {
-      // Demo users: use their known credentials
-      const credMap: Record<string, string> = {
-        'subhendu@plant.engg.co.in': 'admin',
-        'rajesh.maint@plant.engg.co.in': 'manager',
-        'amit.engg@plant.engg.co.in': 'engineer',
-        'suresh.tech@plant.engg.co.in': 'tech',
-        'vikram.op@plant.engg.co.in': 'operator',
-      };
-      const pwd = credMap[demoUser.email] || 'plant123';
-      const user = await ApiService.login(demoUser.email, pwd);
-      onLoginSuccess(user);
-    } catch (err: any) {
-      setError(err.message || 'Demo login failed.');
+      setError(err.message || 'Invalid credentials or account pending approval.');
     } finally {
       setIsLoading(false);
     }
@@ -137,27 +72,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         role: regRole,
         department: regDepartment,
         shift: regShift,
-        password: regPassword || 'plant123'
+        password: regPassword || 'plant123',
+        approved: false, // New registered users require admin approval
       } as any);
       setRegSuccess(true);
-      setTimeout(async () => {
-        const user = await ApiService.login(regEmail.trim(), regPassword || 'plant123');
-        onLoginSuccess(user);
-      }, 800);
     } catch (err: any) {
       setError(err.message || 'Registration failed.');
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const getRoleBadge = (role: UserRole) => {
-    switch (role) {
-      case 'ADMIN': return 'bg-purple-900/60 text-purple-300 border-purple-700/60';
-      case 'MAINTENANCE_MANAGER': return 'bg-sky-900/60 text-sky-300 border-sky-700/60';
-      case 'PLANT_ENGINEER': return 'bg-amber-900/60 text-amber-300 border-amber-700/60';
-      case 'TECHNICIAN': return 'bg-emerald-900/60 text-emerald-300 border-emerald-700/60';
-      case 'OPERATOR': return 'bg-slate-800 text-slate-300 border-slate-700';
     }
   };
 
@@ -191,7 +113,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-full text-[11px] font-medium">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Secure Access Gated &bull; Authentication Required</span>
+            <span>Secure Access Gated &bull; Admin Approval Required</span>
           </div>
         </div>
 
@@ -199,20 +121,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl backdrop-blur-lg space-y-5">
           
           {/* Navigation Tabs */}
-          <div className="grid grid-cols-3 bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
-            <button
-              onClick={() => { setActiveTab('demo'); setError(null); }}
-              className={`py-2 px-1 rounded-lg transition-all flex items-center justify-center gap-1 ${
-                activeTab === 'demo' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>Demo Login</span>
-            </button>
-
+          <div className="grid grid-cols-2 bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
             <button
               onClick={() => { setActiveTab('login'); setError(null); }}
-              className={`py-2 px-1 rounded-lg transition-all flex items-center justify-center gap-1 ${
+              className={`py-2 px-1 rounded-lg transition-all flex items-center justify-center gap-1.5 ${
                 activeTab === 'login' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -221,13 +133,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             </button>
 
             <button
-              onClick={() => { setActiveTab('register'); setError(null); }}
-              className={`py-2 px-1 rounded-lg transition-all flex items-center justify-center gap-1 ${
+              onClick={() => { setActiveTab('register'); setError(null); setRegSuccess(false); }}
+              className={`py-2 px-1 rounded-lg transition-all flex items-center justify-center gap-1.5 ${
                 activeTab === 'register' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <UserPlus className="w-3.5 h-3.5" />
-              <span>Register</span>
+              <span>Register Account</span>
             </button>
           </div>
 
@@ -239,44 +151,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             </div>
           )}
 
-          {/* Tab 1: Demo Quick Persona Login */}
-          {activeTab === 'demo' && (
-            <div className="space-y-3">
-              <div className="text-center">
-                <p className="text-xs text-slate-300 font-semibold">Select a Plant Team Persona to Enter Instant Portal</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">One-click authorization with pre-configured permissions</p>
-              </div>
-
-              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                {users.map((u) => (
-                  <button
-                    key={u.id}
-                    onClick={() => handleDemoSelect(u)}
-                    className="w-full text-left bg-slate-800/80 hover:bg-sky-950/60 border border-slate-700/80 hover:border-sky-500/50 p-3 rounded-xl transition-all flex items-center justify-between group active:scale-[0.98]"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-slate-700 group-hover:bg-sky-600 flex items-center justify-center text-slate-200 group-hover:text-white font-bold text-sm transition-colors shadow-sm">
-                        {u.name.charAt(0)}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-white group-hover:text-sky-300 transition-colors">{u.name}</span>
-                          <span className={`text-[10px] font-semibold px-2 py-0.2 rounded border ${getRoleBadge(u.role)}`}>
-                            {u.role.replace('_', ' ')}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">{u.department} &bull; {u.shift}</p>
-                      </div>
-                    </div>
-
-                    <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-sky-400 group-hover:translate-x-0.5 transition-all shrink-0" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Tab 2: Standard Email & Password Sign In */}
+          {/* Tab 1: Standard Email & Password Sign In */}
           {activeTab === 'login' && (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
@@ -314,32 +189,46 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                <p className="text-[10px] text-slate-500 mt-1">Default demo passwords: admin / manager / engineer / tech / operator</p>
               </div>
 
               <button
                 type="submit"
-                className="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-lg active:scale-[0.98]"
+                disabled={isLoading}
+                className="w-full bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-lg active:scale-[0.98]"
               >
                 <Lock className="w-4 h-4" />
-                <span>Authenticate & Enter System</span>
+                <span>{isLoading ? 'Authenticating...' : 'Sign In to Portal'}</span>
               </button>
             </form>
           )}
 
-          {/* Tab 3: Register New User Account */}
+          {/* Tab 2: Register New User Account */}
           {activeTab === 'register' && (
             <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
               {regSuccess ? (
-                <div className="text-center py-6 space-y-2">
-                  <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto animate-bounce" />
-                  <p className="text-sm font-bold text-white">User Registered Successfully!</p>
-                  <p className="text-xs text-slate-400">Logging you into PEMMS portal...</p>
+                <div className="bg-slate-950/80 border border-emerald-500/40 p-5 rounded-xl text-center space-y-3">
+                  <Clock className="w-10 h-10 text-amber-400 mx-auto animate-pulse" />
+                  <div>
+                    <p className="text-sm font-bold text-white">Registration Submitted Successfully!</p>
+                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                      Your account registration has been submitted and is currently <strong className="text-amber-400">pending admin approval</strong>.
+                    </p>
+                  </div>
+                  <p className="text-[11px] text-slate-500 bg-slate-900 p-2 rounded border border-slate-800">
+                    An Administrator will review and approve your account. Once approved, you can log in with your email and password.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => { setActiveTab('login'); setRegSuccess(false); }}
+                    className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-lg text-xs transition-colors"
+                  >
+                    Return to Sign In
+                  </button>
                 </div>
               ) : (
                 <>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name *</label>
                     <input
                       type="text"
                       required
@@ -351,7 +240,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Email Address</label>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">Email Address *</label>
                     <input
                       type="email"
                       required
@@ -364,17 +253,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-300 mb-1">Assign Role</label>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">Requested Role</label>
                       <select
                         value={regRole}
                         onChange={(e) => setRegRole(e.target.value as UserRole)}
                         className="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs rounded-xl px-2 py-2 focus:outline-none focus:border-sky-500"
                       >
-                        <option value="ADMIN">Admin</option>
-                        <option value="MAINTENANCE_MANAGER">Maint Manager</option>
-                        <option value="PLANT_ENGINEER">Plant Engineer</option>
                         <option value="TECHNICIAN">Technician</option>
                         <option value="OPERATOR">Operator</option>
+                        <option value="PLANT_ENGINEER">Plant Engineer</option>
+                        <option value="MAINTENANCE_MANAGER">Maint Manager</option>
+                        <option value="ADMIN">Admin</option>
                       </select>
                     </div>
 
@@ -396,7 +285,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Set Password</label>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">Set Password *</label>
                     <input
                       type="password"
                       required
@@ -409,10 +298,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
                   <button
                     type="submit"
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-lg active:scale-[0.98] mt-2"
+                    disabled={isLoading}
+                    className="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-lg active:scale-[0.98] mt-2"
                   >
                     <UserPlus className="w-4 h-4" />
-                    <span>Create Account & Sign In</span>
+                    <span>{isLoading ? 'Submitting...' : 'Register Account'}</span>
                   </button>
                 </>
               )}
@@ -431,3 +321,4 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     </div>
   );
 };
+

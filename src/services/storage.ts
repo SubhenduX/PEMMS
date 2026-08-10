@@ -54,11 +54,14 @@ export const StorageService = {
   saveMachine: (machine: Machine, user: User) => mutate('saveMachine', machine, user),
   addMachine: (machine: Partial<Machine>, user: User) => mutate('addMachine', machine, user),
   updateMachine: (machine: Machine, user: User) => mutate('updateMachine', machine, user),
+  updateMachineStatus: (id: string, status: any, user: User) => mutate('updateMachineStatus', id, status, user),
   deleteMachine: (id: string, user: User) => mutate('deleteMachine', id, user),
 
   // HMR
   getHmrLogs: (): HmrLog[] => proxy('getHmrLogs', []),
-  logHmr: (machineId: string, currentHmr: number, user: User) => mutate('logHmr', machineId, currentHmr, user),
+  logHmr: (machineId: string, currentHmr: number, user: User, shift?: string, notes?: string) => mutate('logHmr', machineId, currentHmr, user, shift, notes),
+  updateHmrLog: (log: HmrLog, user: User) => mutate('updateHmrLog', log, user),
+  deleteHmrLog: (id: string, user: User) => mutate('deleteHmrLog', id, user),
 
   // Daily Logs
   getDailyLogs: (): DailyLog[] => proxy('getDailyLogs', []),
@@ -85,6 +88,7 @@ export const StorageService = {
   getPmExecutions: (): PmExecution[] => proxy('getPmExecutions', []),
   savePmExecution: (e: PmExecution, user: User) => mutate('savePmExecution', e, user),
   addPmExecution: (e: Partial<PmExecution>, user: User) => mutate('addPmExecution', e, user),
+  deletePmExecution: (id: string, user: User) => mutate('deletePmExecution', id, user),
 
   // PM Checklists
   getPmMasterChecklists: (): PmMasterChecklist[] => proxy('getPmMasterChecklists', []),

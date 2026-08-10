@@ -56,7 +56,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
         })
       });
 
-      const data = await res.json();
+      const data = (await res.json()) as any;
       const aiReply = data.reply || 'I analyzed the request. Always verify power isolation before disassembling mechanical components.';
 
       const aiMsg: ChatMessage = {

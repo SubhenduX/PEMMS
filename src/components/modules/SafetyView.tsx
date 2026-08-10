@@ -18,12 +18,15 @@ export const SafetyView: React.FC<SafetyViewProps> = ({ currentUser, onDataChang
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
+  const safetyStatuses = settings.safetyStatuses || ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
+  const plantAreas = settings.areas || ['Shopfloor Area A', 'Shopfloor Area B'];
+
   // Form State
-  const [location, setLocation] = useState(settings.areas[0] || 'Shopfloor Area A');
+  const [location, setLocation] = useState(plantAreas[0] || 'Shopfloor Area A');
   const [reportedBy, setReportedBy] = useState(currentUser.name);
   const [type, setType] = useState('UNSAFE_CONDITION');
   const [description, setDescription] = useState('');
-  const [status, setStatus] = useState(settings.safetyStatuses[0] || 'OPEN');
+  const [status, setStatus] = useState(safetyStatuses[0] || 'OPEN');
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -39,11 +42,11 @@ export const SafetyView: React.FC<SafetyViewProps> = ({ currentUser, onDataChang
       setStatus(s.status);
     } else {
       setEditingSafety(null);
-      setLocation(settings.areas[0] || 'Shopfloor Area A');
+      setLocation(plantAreas[0] || 'Shopfloor Area A');
       setReportedBy(currentUser.name);
       setType('UNSAFE_CONDITION');
       setDescription('');
-      setStatus(settings.safetyStatuses[0] || 'OPEN');
+      setStatus(safetyStatuses[0] || 'OPEN');
     }
     setIsModalOpen(true);
   };
@@ -116,7 +119,7 @@ export const SafetyView: React.FC<SafetyViewProps> = ({ currentUser, onDataChang
         </div>
 
         <button
-          onClick={handleOpenModal}
+          onClick={() => handleOpenModal()}
           className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow-sm shrink-0"
         >
           <Plus className="w-4 h-4" />
@@ -145,7 +148,7 @@ export const SafetyView: React.FC<SafetyViewProps> = ({ currentUser, onDataChang
             className="bg-slate-800 border border-slate-700 text-slate-200 text-xs px-3 py-2 rounded-lg font-semibold"
           >
             <option value="ALL">All Statuses</option>
-            {settings.safetyStatuses.map((st, idx) => (
+            {safetyStatuses.map((st, idx) => (
               <option key={idx} value={st}>{st}</option>
             ))}
           </select>
@@ -275,7 +278,7 @@ export const SafetyView: React.FC<SafetyViewProps> = ({ currentUser, onDataChang
                     onChange={(e) => setStatus(e.target.value)}
                     className="w-full bg-slate-800 border border-slate-700 rounded p-2 text-xs text-slate-200 font-semibold text-emerald-400"
                   >
-                    {settings.safetyStatuses.map((st, idx) => (
+                    {safetyStatuses.map((st, idx) => (
                       <option key={idx} value={st}>{st}</option>
                     ))}
                   </select>

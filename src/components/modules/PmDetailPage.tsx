@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import {
   ArrowLeft, Printer, CalendarRange, Clock, CheckSquare,
   AlertTriangle, User, DollarSign, Image as ImageIcon,
-  Building2, CheckCircle2, Edit, Save, X
+  Building2, CheckCircle2, Edit, Save, X, Download, Plus, Trash2
 } from 'lucide-react';
 import { StorageService } from '../../services/storage';
-import { User as UserType, PmExecution } from '../../types';
+import { User as UserType, PmExecution, PmExecutionPhoto } from '../../types';
+import { ImagePreviewModal } from '../common/ImagePreviewModal';
 
 interface PmDetailPageProps {
   pmId: string;
@@ -34,6 +35,9 @@ export const PmDetailPage: React.FC<PmDetailPageProps> = ({
     s => s.id === pmId || s.code === pmId || (execution && s.id === execution.scheduleId)
   );
 
+  // Lightbox Photo Modal state
+  const [previewPhotoIndex, setPreviewPhotoIndex] = useState<number | null>(null);
+
   // ── Edit mode state ─────────────────────────────────────────────────────────
   const [isEditing, setIsEditing] = useState(false);
   const [editStatus, setEditStatus] = useState('');
@@ -44,6 +48,9 @@ export const PmDetailPage: React.FC<PmDetailPageProps> = ({
   const [editRemarks, setEditRemarks] = useState('');
   const [editTechnicianRemarks, setEditTechnicianRemarks] = useState('');
   const [editChecklistResults, setEditChecklistResults] = useState<Record<string, { status: 'PASS' | 'FAIL' | 'NA'; remarks?: string }>>({});
+  const [editPhotos, setEditPhotos] = useState<PmExecutionPhoto[]>([]);
+  const [newPhotoUrl, setNewPhotoUrl] = useState('');
+  const [newPhotoTag, setNewPhotoTag] = useState('PM_INSPECTION');
 
   const handleStartEdit = () => {
     if (!execution && !schedule) return;
@@ -56,10 +63,28 @@ export const PmDetailPage: React.FC<PmDetailPageProps> = ({
     setEditRemarks(execution?.remarks || '');
     setEditTechnicianRemarks(execution?.technicianRemarks || '');
     setEditChecklistResults(execution?.checklistResults || {});
+    setEditPhotos(execution?.photos || []);
     setIsEditing(true);
   };
 
   const handleCancelEdit = () => setIsEditing(false);
+
+  const handleAddPhoto = () => {
+    if (!newPhotoUrl.trim()) return;
+    const p: PmExecutionPhoto = {
+      id: 'photo_' + Date.now(),
+      url: newPhotoUrl.trim(),
+      fileName: `pm_execution_${Date.now()}.jpg`,
+      tag: newPhotoTag,
+      uploadedAt: new Date().toISOString(),
+    };
+    setEditPhotos([...editPhotos, p]);
+    setNewPhotoUrl('');
+  };
+
+  const handleRemovePhoto = (id: string) => {
+    setEditPhotos(editPhotos.filter(p => p.id !== id));
+  };
 
   const handleSave = (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -76,6 +101,7 @@ export const PmDetailPage: React.FC<PmDetailPageProps> = ({
       remarks: editRemarks,
       technicianRemarks: editTechnicianRemarks,
       checklistResults: editChecklistResults,
+      photos: editPhotos,
     };
     StorageService.savePmExecution(updated, currentUser);
     setIsEditing(false);
@@ -303,26 +329,57 @@ export const PmDetailPage: React.FC<PmDetailPageProps> = ({
               </div>
             )}
 
-            {/* Remarks */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1.5">General Remarks</label>
-                <textarea
-                  value={editRemarks}
-                  onChange={e => setEditRemarks(e.target.value)}
-                  rows={3}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:border-sky-500 outline-none resize-none"
+            {/* Photos Upload & Management */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 mb-1.5">Attach PM Execution Photos</label>
+              <div className="flex flex-col sm:flex-row gap-2 mb-3">
+                <input
+                  type="url"
+                  placeholder="Paste photo image URL (e.g. https://...)"
+                  value={newPhotoUrl}
+                  onChange={e => setNewPhotoUrl(e.target.value)}
+                  className="flex-1 bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:border-sky-500 outline-none"
                 />
+                <select
+                  value={newPhotoTag}
+                  onChange={e => setNewPhotoTag(e.target.value)}
+                  className="bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:border-sky-500 outline-none"
+                >
+                  <option value="PM_INSPECTION">PM Inspection</option>
+                  <option value="LUBRICATION">Lubrication / Fluid</option>
+                  <option value="COMPONENT_REPLACEMENT">Component Replacement</option>
+                  <option value="CALIBRATION">Calibration &amp; Testing</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={handleAddPhoto}
+                  className="px-4 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1 shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add Photo</span>
+                </button>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1.5">Technician Remarks / Recommendations</label>
-                <textarea
-                  value={editTechnicianRemarks}
-                  onChange={e => setEditTechnicianRemarks(e.target.value)}
-                  rows={3}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:border-sky-500 outline-none resize-none"
-                />
-              </div>
+
+              {editPhotos.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-800/60 border border-slate-700/60 p-3 rounded-xl">
+                  {editPhotos.map(photo => (
+                    <div key={photo.id} className="relative group bg-slate-950 p-2 rounded-lg border border-slate-800 space-y-1">
+                      <img src={photo.url} alt={photo.fileName} className="w-full h-24 object-cover rounded" />
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="font-bold text-amber-400 truncate">{photo.tag}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemovePhoto(photo.id)}
+                          className="text-rose-400 hover:text-rose-300 p-0.5"
+                          title="Remove Photo"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
           </form>
@@ -462,7 +519,7 @@ export const PmDetailPage: React.FC<PmDetailPageProps> = ({
                             {result.status || 'PASS'}
                           </span>
                         </td>
-                        <td className="p-3 text-slate-300">{result.remarks || result.value || 'OK'}</td>
+                        <td className="p-3 text-slate-300">{result.remarks || 'OK'}</td>
                       </tr>
                     );
                   })}
@@ -525,17 +582,34 @@ export const PmDetailPage: React.FC<PmDetailPageProps> = ({
           </div>
         )}
 
-        {/* Photos */}
+        {/* Clickable PM Execution Photos */}
         {execution?.photos && execution.photos.length > 0 && (
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-              <ImageIcon className="w-4 h-4 text-sky-400" />
-              <span>PM Execution Photos ({execution.photos.length})</span>
-            </h4>
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-sky-400" />
+                <span>PM Execution Photos ({execution.photos.length})</span>
+              </h4>
+              <span className="text-[11px] text-sky-400 font-semibold">Click photo to view full screen &amp; download</span>
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {execution.photos.map(photo => (
-                <div key={photo.id} className="bg-slate-950 p-2 rounded-lg border border-slate-800 space-y-1">
-                  <img src={photo.url} alt={photo.fileName} className="w-full h-28 object-cover rounded" />
+              {execution.photos.map((photo, idx) => (
+                <div
+                  key={photo.id}
+                  onClick={() => setPreviewPhotoIndex(idx)}
+                  className="bg-slate-950 p-2 rounded-xl border border-slate-800 hover:border-sky-500 cursor-pointer group transition-all space-y-1.5 relative overflow-hidden"
+                >
+                  <div className="relative overflow-hidden rounded-lg">
+                    <img
+                      src={photo.url}
+                      alt={photo.fileName}
+                      className="w-full h-28 object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 text-white font-bold text-xs">
+                      <Download className="w-4 h-4 text-sky-400" />
+                      <span>View &amp; Download</span>
+                    </div>
+                  </div>
                   <div className="flex items-center justify-between text-[10px]">
                     <span className="font-bold text-amber-400 truncate">{photo.tag}</span>
                     <span className="text-slate-500">{new Date(photo.uploadedAt).toLocaleDateString()}</span>
@@ -563,6 +637,15 @@ export const PmDetailPage: React.FC<PmDetailPageProps> = ({
         </div>
 
       </div>
+
+      {/* Lightbox Photo Preview Modal */}
+      {previewPhotoIndex !== null && execution?.photos && (
+        <ImagePreviewModal
+          photos={execution.photos}
+          initialIndex={previewPhotoIndex}
+          onClose={() => setPreviewPhotoIndex(null)}
+        />
+      )}
     </div>
   );
 };

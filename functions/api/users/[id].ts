@@ -12,16 +12,23 @@ export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
 
 export const onRequestPut: PagesFunction<Env> = async ({ params, request, env }) => {
   const body = await parseBody<any>(request);
-  const { name, email, role, department, shift, avatar, password } = body;
+  const { name, email, role, department, shift, avatar, password, approved } = body;
 
   const current = await env.DB.prepare('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL').bind(params.id).first<any>();
   if (!current) return err('User not found', 404);
 
   const newPwd = password && password.trim() !== '' ? password : current.password_hash;
+  const isApprovedVal = approved !== undefined && approved !== null ? (approved ? 1 : 0) : (current.approved ?? 1);
 
-  await env.DB.prepare(
-    'UPDATE users SET name=?, email=?, role=?, department=?, shift=?, avatar=?, password_hash=?, updated_at=? WHERE id=?'
-  ).bind(name ?? current.name, email ?? current.email, role ?? current.role, department ?? current.department, shift ?? current.shift, avatar ?? current.avatar, newPwd, now(), params.id).run();
+  try {
+    await env.DB.prepare(
+      'UPDATE users SET name=?, email=?, role=?, department=?, shift=?, avatar=?, password_hash=?, approved=?, updated_at=? WHERE id=?'
+    ).bind(name ?? current.name, email ?? current.email, role ?? current.role, department ?? current.department, shift ?? current.shift, avatar ?? current.avatar, newPwd, isApprovedVal, now(), params.id).run();
+  } catch {
+    await env.DB.prepare(
+      'UPDATE users SET name=?, email=?, role=?, department=?, shift=?, avatar=?, password_hash=?, updated_at=? WHERE id=?'
+    ).bind(name ?? current.name, email ?? current.email, role ?? current.role, department ?? current.department, shift ?? current.shift, avatar ?? current.avatar, newPwd, now(), params.id).run();
+  }
 
   const actorId = request.headers.get('X-User-Id') || 'system';
   const actorName = request.headers.get('X-User-Name') || 'System';

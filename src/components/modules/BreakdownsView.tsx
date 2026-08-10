@@ -203,7 +203,7 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
         })
       });
 
-      const data = await res.json();
+      const data = (await res.json()) as any;
       if (data.success) {
         setAiDiagnosis(data);
         if (data.rootCause && !rootCause) setRootCause(data.rootCause);

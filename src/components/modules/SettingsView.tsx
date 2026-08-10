@@ -860,6 +860,121 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ currentUser, onDataC
         </div>
       </form>
 
+      {/* User Approval & User Management Section (Admin / Manager) */}
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <Building className="w-4 h-4 text-sky-400" />
+              Registered User Accounts & Access Approvals ({StorageService.getUsers().length})
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Review registered users and approve or revoke account access to control who can use the system.
+            </p>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl border border-slate-800">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-950 text-slate-400 font-semibold border-b border-slate-800">
+              <tr>
+                <th className="p-3">User Name</th>
+                <th className="p-3">Email Address</th>
+                <th className="p-3">Role</th>
+                <th className="p-3">Department</th>
+                <th className="p-3 text-center">Approval Status</th>
+                <th className="p-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60">
+              {StorageService.getUsers().map((u) => {
+                const isApproved = u.approved !== false;
+                return (
+                  <tr key={u.id} className="hover:bg-slate-800/40">
+                    <td className="p-3 font-bold text-white">
+                      {u.name}
+                      {u.id === currentUser.id && (
+                        <span className="ml-2 text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.2 rounded font-mono">You</span>
+                      )}
+                    </td>
+                    <td className="p-3 font-mono text-slate-300">{u.email}</td>
+                    <td className="p-3">
+                      <select
+                        value={u.role}
+                        onChange={(e) => {
+                          StorageService.updateUser({ ...u, role: e.target.value as any }, currentUser);
+                          onDataChanged();
+                        }}
+                        className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded px-2 py-1"
+                      >
+                        <option value="ADMIN">ADMIN</option>
+                        <option value="MAINTENANCE_MANAGER">MAINTENANCE_MANAGER</option>
+                        <option value="PLANT_ENGINEER">PLANT_ENGINEER</option>
+                        <option value="TECHNICIAN">TECHNICIAN</option>
+                        <option value="OPERATOR">OPERATOR</option>
+                      </select>
+                    </td>
+                    <td className="p-3 text-slate-400">{u.department || 'General'}</td>
+                    <td className="p-3 text-center">
+                      <span
+                        className={`inline-block px-2.5 py-0.5 rounded text-[10px] font-extrabold border ${
+                          isApproved
+                            ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                            : 'bg-amber-500/20 text-amber-300 border-amber-500/40 animate-pulse'
+                        }`}
+                      >
+                        {isApproved ? 'APPROVED' : 'PENDING APPROVAL'}
+                      </span>
+                    </td>
+                    <td className="p-3 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        {isApproved ? (
+                          <button
+                            onClick={() => {
+                              if (confirm(`Revoke login access for ${u.name}?`)) {
+                                StorageService.updateUser({ ...u, approved: false }, currentUser);
+                                onDataChanged();
+                              }
+                            }}
+                            className="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 rounded text-[11px] font-bold"
+                          >
+                            Revoke Access
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              StorageService.updateUser({ ...u, approved: true }, currentUser);
+                              onDataChanged();
+                            }}
+                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[11px] font-bold shadow-sm"
+                          >
+                            Approve Account
+                          </button>
+                        )}
+                        {u.id !== currentUser.id && (
+                          <button
+                            onClick={() => {
+                              if (confirm(`Are you sure you want to delete user ${u.name}?`)) {
+                                StorageService.deleteUser(u.id, currentUser);
+                                onDataChanged();
+                              }
+                            }}
+                            className="p-1 bg-slate-800 hover:bg-slate-700 text-rose-400 rounded"
+                            title="Delete User"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
     </div>
   );
 };

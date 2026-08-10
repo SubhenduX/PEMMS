@@ -49,12 +49,14 @@ export const SparePartsView: React.FC<SparePartsViewProps> = ({
   const [dateUsed, setDateUsed] = useState(new Date().toISOString().split('T')[0]);
   const [usedRemarks, setUsedRemarks] = useState('');
 
+  const spareCategories = settings.spareCategories || ['BEARINGS', 'BELTS', 'VALVES', 'SENSORS', 'PUMPS', 'ELECTRICAL', 'GENERAL'];
+
   // Master Part Modal State
   const [isMasterModalOpen, setIsMasterModalOpen] = useState(false);
   const [editingPart, setEditingPart] = useState<SparePart | null>(null);
   const [partNo, setPartNo] = useState('');
   const [partName, setPartName] = useState('');
-  const [category, setCategory] = useState<string>(settings.spareCategories[0] || 'BEARINGS');
+  const [category, setCategory] = useState<string>(spareCategories[0] || 'BEARINGS');
   const [location, setLocation] = useState('Bin A-01');
   const [minStock, setMinStock] = useState(5);
   const [currentStock, setCurrentStock] = useState(10);
@@ -150,7 +152,7 @@ export const SparePartsView: React.FC<SparePartsViewProps> = ({
           const cleanCols = cols.map(c => c.replace(/^"|"$/g, '').trim());
           const partNumber = cleanCols[0] || `PRT-${Date.now()}`;
           const name = cleanCols[1] || 'Spare Part';
-          const category = cleanCols[2] || settings.spareCategories[0] || 'FASTENERS';
+          const category = cleanCols[2] || spareCategories[0] || 'FASTENERS';
           const location = cleanCols[3] || 'Bin Store';
           const currentStock = Number(cleanCols[4]) || 0;
           const minStock = Number(cleanCols[5]) || 5;
@@ -305,7 +307,7 @@ export const SparePartsView: React.FC<SparePartsViewProps> = ({
       setEditingPart(null);
       setPartNo(`PRT-${Math.floor(1000 + Math.random() * 9000)}`);
       setPartName('');
-      setCategory(settings.spareCategories[0] || 'FASTENERS');
+      setCategory(spareCategories[0] || 'FASTENERS');
       setLocation('Bin Store A');
       setMinStock(5);
       setCurrentStock(10);
@@ -417,7 +419,7 @@ export const SparePartsView: React.FC<SparePartsViewProps> = ({
                 className="bg-slate-800 border border-slate-700 text-slate-200 text-xs px-3 py-2 rounded-lg focus:outline-none w-full sm:w-auto"
               >
                 <option value="ALL">All Categories</option>
-                {settings.spareCategories.map((cat, idx) => (
+                {spareCategories.map((cat, idx) => (
                   <option key={idx} value={cat}>{cat}</option>
                 ))}
               </select>
@@ -901,7 +903,7 @@ export const SparePartsView: React.FC<SparePartsViewProps> = ({
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full bg-slate-800 border border-slate-700 rounded p-2 text-xs text-slate-200"
                   >
-                    {settings.spareCategories.map((cat, idx) => (
+                    {spareCategories.map((cat, idx) => (
                       <option key={idx} value={cat}>{cat}</option>
                     ))}
                   </select>
