@@ -61,7 +61,7 @@ export const MachineIssuesView: React.FC<MachineIssuesViewProps> = ({ currentUse
     }
 
     const issueData: MachineIssue = {
-      id: editingIssue ? editingIssue.id : `iss-${Date.now()}`,
+      id: editingIssue?.id ?? '',
       code: editingIssue ? editingIssue.code : `TAG-${Math.floor(100 + Math.random() * 900)}`,
       machineId: machine.id,
       machineCode: machine.code,

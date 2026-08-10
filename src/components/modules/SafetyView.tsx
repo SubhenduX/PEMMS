@@ -56,7 +56,7 @@ export const SafetyView: React.FC<SafetyViewProps> = ({ currentUser, onDataChang
     }
 
     const safetyData: SafetyIssue = {
-      id: editingSafety ? editingSafety.id : `saf-${Date.now()}`,
+      id: editingSafety?.id ?? '',
       code: editingSafety ? editingSafety.code : `SAF-${Math.floor(100 + Math.random() * 900)}`,
       location: location.trim(),
       reportedBy: reportedBy.trim(),

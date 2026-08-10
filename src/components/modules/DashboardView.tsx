@@ -197,7 +197,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTo, onSe
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-700/50">
-                  <span>HMR: <strong className="text-slate-200">{m.runningHmr.toFixed(1)} hrs</strong></span>
+                  <span>HMR: <strong className="text-slate-200">{(m.runningHmr ?? 0).toFixed(1)} hrs</strong></span>
                   <span className="text-slate-400">Crit: <strong className={m.criticality === 'HIGH' ? 'text-rose-400' : 'text-amber-400'}>{m.criticality}</strong></span>
                 </div>
               </div>

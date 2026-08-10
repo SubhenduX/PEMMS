@@ -22,6 +22,7 @@ import {
   CheckSquare
 } from 'lucide-react';
 import { StorageService } from '../../services/storage';
+import { ApiService } from '../../services/api';
 import { 
   User, 
   PmSchedule, 
@@ -240,7 +241,7 @@ export const PmView: React.FC<PmViewProps> = ({ currentUser, onDataChanged, onVi
 
     StorageService.savePmSchedule(
       {
-        id: editingSchedule ? editingSchedule.id : `pm-sch-${Date.now()}`,
+        id: editingSchedule?.id ?? '',
         code: editingSchedule ? editingSchedule.code : '',
         machineId: machine.id,
         machineCode: machine.code,
@@ -362,31 +363,39 @@ export const PmView: React.FC<PmViewProps> = ({ currentUser, onDataChanged, onVi
   };
 
   // Upload or Add Photo with Auto-renaming
-  const handleAddPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+
+  const handleAddPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     const pmCode = selectedSchedule ? selectedSchedule.code : 'PM-EXE';
+    setIsUploadingPhoto(true);
     
-    Array.from(files).forEach((file: File, idx) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const url = reader.result as string;
+    try {
+      const uploadPromises = Array.from(files).map(async (file: File, idx) => {
+        const res = await ApiService.uploadFile(file, 'pm');
         const photoIndex = execPhotos.length + idx + 1;
         const autoName = `${pmCode}_PHOTO_${photoIndex}_${photoTag}`;
 
         const newPhoto: PmExecutionPhoto = {
           id: `img-${Date.now()}-${idx}`,
-          url,
-          fileName: `${autoName}.jpg`,
+          url: res.url,
+          fileName: `${autoName}.${file.name.split('.').pop() || 'jpg'}`,
           tag: photoTag,
           uploadedAt: new Date().toISOString()
         };
+        return newPhoto;
+      });
 
-        setExecPhotos(prev => [...prev, newPhoto]);
-      };
-      reader.readAsDataURL(file);
-    });
+      const uploadedPhotos = await Promise.all(uploadPromises);
+      setExecPhotos(prev => [...prev, ...uploadedPhotos]);
+    } catch (err) {
+      console.error('Failed to upload photo to R2:', err);
+      alert('Photo upload to R2 failed. Please try again.');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
   };
 
   const handleRemovePhoto = (id: string) => {
@@ -400,7 +409,7 @@ export const PmView: React.FC<PmViewProps> = ({ currentUser, onDataChanged, onVi
     const techStr = execAssignedUsers.length > 0 ? execAssignedUsers.join(', ') : currentUser.name;
 
     const pmData: PmExecution = {
-      id: editingExecution ? editingExecution.id : `exe-${Date.now()}`,
+      id: editingExecution?.id ?? '',
       code: editingExecution ? editingExecution.code : '',
       scheduleId: selectedSchedule.id,
       machineId: selectedSchedule.machineId,
@@ -426,11 +435,7 @@ export const PmView: React.FC<PmViewProps> = ({ currentUser, onDataChanged, onVi
       nextDueUpdatedDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
     };
 
-    if (editingExecution) {
-      StorageService.updatePmExecution(pmData, currentUser);
-    } else {
-      StorageService.executePm(selectedSchedule.id, pmData, currentUser);
-    }
+    StorageService.savePmExecution(pmData, currentUser);
 
     setIsExecutionModalOpen(false);
     onDataChanged();
@@ -636,22 +641,7 @@ export const PmView: React.FC<PmViewProps> = ({ currentUser, onDataChanged, onVi
                   return (
                     <tr
                       key={e.id}
-                      onClick={() => handleStartExecution(pmSch || {
-                        id: e.scheduleId,
-                        code: 'PM-SCH',
-                        machineId: e.machineId,
-                        machineCode: e.machineCode,
-                        machineName: e.machineName,
-                        title: 'PM Execution',
-                        frequency: 'MONTHLY',
-                        intervalValue: 30,
-                        intervalUnit: 'DAYS',
-                        nextDueAt: '',
-                        assignedEngineer: e.technicianName,
-                        checklist: e.checklistTasks || [],
-                        estimatedDurationHours: 1.5,
-                        status: 'SCHEDULED'
-                      })}
+                      onClick={() => onViewPmDetail?.(e.id)}
                       className="hover:bg-slate-800/60 cursor-pointer transition-all"
                     >
                       <td className="p-3.5 font-extrabold text-amber-400">{e.code}</td>

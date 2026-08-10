@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { StorageService } from './services/storage';
-import { User } from './types';
+import React, { useState, useEffect, useCallback } from 'react';
+import { ApiService } from './services/api';
+import { __setStorageShim } from './services/storage';
+import { DataProvider, useData, createStorageServiceShim } from './context/DataContext';
+import { User, PlantKPIs } from './types';
 import { Header } from './components/Header';
 import { Sidebar, ActiveTab } from './components/Sidebar';
 import { QuickActionModal } from './components/QuickActionModal';
@@ -28,77 +30,53 @@ import { SettingsView } from './components/modules/SettingsView';
 import { BreakdownDetailPage } from './components/modules/BreakdownDetailPage';
 import { PmDetailPage } from './components/modules/PmDetailPage';
 
-export default function App() {
-  // Auth Session State - Strict Gating
-  const [authSession, setAuthSession] = useState<User | null>(() => StorageService.getAuthSession());
-  const [currentUser, setCurrentUser] = useState<User>(() => authSession || StorageService.getCurrentUser());
+// ─────────────────────────────────────────────────────────────────────────────
+// Inner app — runs inside DataProvider, has access to live D1 data
+// ─────────────────────────────────────────────────────────────────────────────
+function AppInner({ authSession, currentUser, onLogout, onSwitchUser }: {
+  authSession: User;
+  currentUser: User;
+  onLogout: () => void;
+  onSwitchUser: (user: User) => void;
+}) {
+  const data = useData();
+
+  // Wire StorageService shim on every render so all child components get live data
+  __setStorageShim(createStorageServiceShim(data));
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
   const [viewingBreakdownId, setViewingBreakdownId] = useState<string | null>(null);
   const [viewingPmId, setViewingPmId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-
-  // Mobile Navigation Drawer State
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  // Modals & Drawers
   const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
   const [isAuditLogsOpen, setIsAuditLogsOpen] = useState(false);
   const [isQrScannerOpen, setIsQrScannerOpen] = useState(false);
   const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false);
   const [isSwitchUserOpen, setIsSwitchUserOpen] = useState(false);
 
-  // Trigger state refresh
-  const [refreshKey, setRefreshKey] = useState(0);
+  const kpis = data.kpis;
 
-  useEffect(() => {
-    StorageService.init();
-  }, []);
-
-  const handleDataChanged = () => {
-    setRefreshKey(prev => prev + 1);
-  };
-
-  const handleLoginSuccess = (user: User) => {
-    setAuthSession(user);
-    setCurrentUser(user);
-    StorageService.setCurrentUser(user);
-    handleDataChanged();
-  };
-
-  const handleLogout = () => {
-    StorageService.logout();
-    setAuthSession(null);
-  };
-
-  const handleSwitchUser = (user: User) => {
-    setCurrentUser(user);
-    StorageService.setCurrentUser(user);
-    setAuthSession(user);
-    handleDataChanged();
-  };
+  const handleDataChanged = () => data.refresh();
 
   const handleSelectMachine360 = (machineId: string | null) => {
     setSelectedMachineId(machineId);
     setActiveTab('machines');
   };
 
-  // IF NOT AUTHENTICATED -> RENDER LOGIN PAGE ONLY (Strict Security Gate)
-  if (!authSession) {
-    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
-  }
-
-  const kpis = StorageService.getKPIs();
-
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-sky-500 selection:text-white">
       
-      {/* Top Header */}
+      {/* Loading bar */}
+      {data.isLoading && (
+        <div className="fixed top-0 left-0 right-0 z-50 h-1 bg-sky-500 animate-pulse" />
+      )}
+
       <Header
         currentUser={currentUser}
         onOpenSwitchUser={() => setIsSwitchUserOpen(true)}
-        onLogout={handleLogout}
+        onLogout={onLogout}
         onOpenAuditLogs={() => setIsAuditLogsOpen(true)}
         onSearchChange={setSearchQuery}
         searchQuery={searchQuery}
@@ -106,10 +84,7 @@ export default function App() {
         isMobileMenuOpen={isMobileMenuOpen}
       />
 
-      {/* Main Layout Body */}
       <div className="flex-1 flex overflow-hidden relative">
-        
-        {/* Navigation Sidebar & Mobile Drawer */}
         <Sidebar
           activeTab={activeTab}
           onSelectTab={(tab) => {
@@ -124,7 +99,6 @@ export default function App() {
           onCloseMobileMenu={() => setIsMobileMenuOpen(false)}
         />
 
-        {/* Content View Container - Responsive Spacing & Bottom Padding for Mobile Nav */}
         <main className="flex-1 p-3 sm:p-6 overflow-y-auto max-w-7xl mx-auto w-full space-y-6 pb-24 lg:pb-6">
           
           {viewingBreakdownId ? (
@@ -133,10 +107,7 @@ export default function App() {
               onBack={() => setViewingBreakdownId(null)}
               currentUser={currentUser}
               onDataChanged={handleDataChanged}
-              onViewPmDetail={(pmId) => {
-                setViewingBreakdownId(null);
-                setViewingPmId(pmId);
-              }}
+              onViewPmDetail={(pmId) => { setViewingBreakdownId(null); setViewingPmId(pmId); }}
             />
           ) : viewingPmId ? (
             <PmDetailPage
@@ -144,159 +115,97 @@ export default function App() {
               onBack={() => setViewingPmId(null)}
               currentUser={currentUser}
               onDataChanged={handleDataChanged}
-              onViewBreakdownDetail={(bdId) => {
-                setViewingPmId(null);
-                setViewingBreakdownId(bdId);
-              }}
+              onViewBreakdownDetail={(bdId) => { setViewingPmId(null); setViewingBreakdownId(bdId); }}
             />
           ) : (
             <>
               {activeTab === 'dashboard' && (
                 <DashboardView
-                  onNavigateTo={(tab) => {
-                    setViewingBreakdownId(null);
-                    setViewingPmId(null);
-                    setActiveTab(tab);
-                  }}
+                  onNavigateTo={(tab) => { setViewingBreakdownId(null); setViewingPmId(null); setActiveTab(tab); }}
                   onSelectMachine={handleSelectMachine360}
                 />
               )}
-
               {activeTab === 'machines' && (
-                <MachinesView
-                  currentUser={currentUser}
-                  selectedMachineId={selectedMachineId}
-                  onSelectMachine={setSelectedMachineId}
-                  onDataChanged={handleDataChanged}
-                />
+                <MachinesView currentUser={currentUser} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} onDataChanged={handleDataChanged} />
               )}
-
-              {activeTab === 'hmr' && (
-                <DailyHmrView
-                  currentUser={currentUser}
-                  onDataChanged={handleDataChanged}
-                />
-              )}
-
-              {activeTab === 'daily-logs' && (
-                <DailyLogsView
-                  currentUser={currentUser}
-                  onDataChanged={handleDataChanged}
-                />
-              )}
-
+              {activeTab === 'hmr' && <DailyHmrView currentUser={currentUser} onDataChanged={handleDataChanged} />}
+              {activeTab === 'daily-logs' && <DailyLogsView currentUser={currentUser} onDataChanged={handleDataChanged} />}
               {activeTab === 'breakdowns' && (
-                <BreakdownsView
-                  currentUser={currentUser}
-                  onDataChanged={handleDataChanged}
-                  onViewBreakdownDetail={(id) => setViewingBreakdownId(id)}
-                />
+                <BreakdownsView currentUser={currentUser} onDataChanged={handleDataChanged} onViewBreakdownDetail={(id) => setViewingBreakdownId(id)} />
               )}
-
               {activeTab === 'pm' && (
-                <PmView
-                  currentUser={currentUser}
-                  onDataChanged={handleDataChanged}
-                  onViewPmDetail={(id) => setViewingPmId(id)}
-                />
+                <PmView currentUser={currentUser} onDataChanged={handleDataChanged} onViewPmDetail={(id) => setViewingPmId(id)} />
               )}
-
-              {activeTab === 'pm-settings' && (
-                <PmSettingsView
-                  currentUser={currentUser}
-                  onDataChanged={handleDataChanged}
-                />
-              )}
-
+              {activeTab === 'pm-settings' && <PmSettingsView currentUser={currentUser} onDataChanged={handleDataChanged} />}
               {activeTab === 'spare-parts' && (
                 <SparePartsView
-                  currentUser={currentUser}
-                  onDataChanged={handleDataChanged}
-                  onNavigateTab={(tab) => {
-                    setViewingBreakdownId(null);
-                    setViewingPmId(null);
-                    setActiveTab(tab as ActiveTab);
-                  }}
+                  currentUser={currentUser} onDataChanged={handleDataChanged}
+                  onNavigateTab={(tab) => { setViewingBreakdownId(null); setViewingPmId(null); setActiveTab(tab as ActiveTab); }}
                   onViewBreakdownDetail={(id) => setViewingBreakdownId(id)}
                   onViewPmDetail={(id) => setViewingPmId(id)}
                 />
               )}
-
-              {activeTab === 'training' && (
-                <TrainingView
-                  currentUser={currentUser}
-                  onDataChanged={handleDataChanged}
-                />
-              )}
-
-              {activeTab === 'machine-issues' && (
-                <MachineIssuesView
-                  currentUser={currentUser}
-                  onDataChanged={handleDataChanged}
-                />
-              )}
-
-              {activeTab === 'safety' && (
-                <SafetyView
-                  currentUser={currentUser}
-                  onDataChanged={handleDataChanged}
-                />
-              )}
-
-              {activeTab === 'reports' && (
-                <ReportsView
-                  currentUser={currentUser}
-                />
-              )}
-
-              {activeTab === 'analytics' && (
-                <AnalyticsView />
-              )}
-
-              {activeTab === 'settings' && (
-                <SettingsView
-                  currentUser={currentUser}
-                  onDataChanged={handleDataChanged}
-                />
-              )}
+              {activeTab === 'training' && <TrainingView currentUser={currentUser} onDataChanged={handleDataChanged} />}
+              {activeTab === 'machine-issues' && <MachineIssuesView currentUser={currentUser} onDataChanged={handleDataChanged} />}
+              {activeTab === 'safety' && <SafetyView currentUser={currentUser} onDataChanged={handleDataChanged} />}
+              {activeTab === 'reports' && <ReportsView currentUser={currentUser} />}
+              {activeTab === 'analytics' && <AnalyticsView />}
+              {activeTab === 'settings' && <SettingsView currentUser={currentUser} onDataChanged={handleDataChanged} />}
             </>
           )}
-
         </main>
-
       </div>
 
-      {/* Global Modals & Drawers */}
-      <QuickActionModal
-        isOpen={isQuickActionOpen}
-        onClose={() => setIsQuickActionOpen(false)}
-        currentUser={currentUser}
-        onDataChanged={handleDataChanged}
-      />
-
-      <AuditLogModal
-        isOpen={isAuditLogsOpen}
-        onClose={() => setIsAuditLogsOpen(false)}
-      />
-
-      <QrScannerModal
-        isOpen={isQrScannerOpen}
-        onClose={() => setIsQrScannerOpen(false)}
-        onSelectMachine={handleSelectMachine360}
-      />
-
-      <AiAssistantDrawer
-        isOpen={isAiDrawerOpen}
-        onClose={() => setIsAiDrawerOpen(false)}
-      />
-
+      <QuickActionModal isOpen={isQuickActionOpen} onClose={() => setIsQuickActionOpen(false)} currentUser={currentUser} onDataChanged={handleDataChanged} />
+      <AuditLogModal isOpen={isAuditLogsOpen} onClose={() => setIsAuditLogsOpen(false)} />
+      <QrScannerModal isOpen={isQrScannerOpen} onClose={() => setIsQrScannerOpen(false)} onSelectMachine={handleSelectMachine360} />
+      <AiAssistantDrawer isOpen={isAiDrawerOpen} onClose={() => setIsAiDrawerOpen(false)} />
       <UserSwitchModal
         isOpen={isSwitchUserOpen}
         onClose={() => setIsSwitchUserOpen(false)}
         currentUser={currentUser}
-        onSelectUser={handleSwitchUser}
+        onSelectUser={onSwitchUser}
       />
-
     </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Root App — handles auth gate, wraps authenticated app in DataProvider
+// ─────────────────────────────────────────────────────────────────────────────
+export default function App() {
+  const [authSession, setAuthSession] = useState<User | null>(() => ApiService.getAuthSession());
+  const [currentUser, setCurrentUser] = useState<User | null>(authSession);
+
+  const handleLoginSuccess = (user: User) => {
+    setAuthSession(user);
+    setCurrentUser(user);
+  };
+
+  const handleLogout = () => {
+    ApiService.logout();
+    setAuthSession(null);
+    setCurrentUser(null);
+  };
+
+  const handleSwitchUser = (user: User) => {
+    ApiService.setCurrentUser(user);
+    setCurrentUser(user);
+    setAuthSession(user);
+  };
+
+  if (!authSession || !currentUser) {
+    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  return (
+    <DataProvider enabled={true}>
+      <AppInner
+        authSession={authSession}
+        currentUser={currentUser}
+        onLogout={handleLogout}
+        onSwitchUser={handleSwitchUser}
+      />
+    </DataProvider>
   );
 }

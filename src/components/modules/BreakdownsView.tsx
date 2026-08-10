@@ -17,6 +17,7 @@ import {
   Tag
 } from 'lucide-react';
 import { StorageService } from '../../services/storage';
+import { ApiService } from '../../services/api';
 import { User as UserType, Breakdown, BreakdownStatus, BreakdownPartUsed, BreakdownPhoto } from '../../types';
 import { Pagination } from '../common/Pagination';
 
@@ -121,31 +122,39 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
     setIsModalOpen(true);
   };
 
-  const handleAddPhotos = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+
+  const handleAddPhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     const bdCode = editingBreakdown ? editingBreakdown.code : 'BD-REPORT';
+    setIsUploadingPhoto(true);
 
-    Array.from(files).forEach((file: File, idx) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const url = reader.result as string;
+    try {
+      const uploadPromises = Array.from(files).map(async (file: File, idx) => {
+        const res = await ApiService.uploadFile(file, 'breakdowns');
         const photoIndex = bdPhotos.length + idx + 1;
         const autoName = `${bdCode}_PHOTO_${photoIndex}_${photoTag}`;
 
         const newPhoto: BreakdownPhoto = {
           id: `bd-img-${Date.now()}-${idx}`,
-          url,
-          fileName: `${autoName}.jpg`,
+          url: res.url,
+          fileName: `${autoName}.${file.name.split('.').pop() || 'jpg'}`,
           tag: photoTag,
           uploadedAt: new Date().toISOString()
         };
+        return newPhoto;
+      });
 
-        setBdPhotos(prev => [...prev, newPhoto]);
-      };
-      reader.readAsDataURL(file);
-    });
+      const uploadedPhotos = await Promise.all(uploadPromises);
+      setBdPhotos(prev => [...prev, ...uploadedPhotos]);
+    } catch (err) {
+      console.error('Failed to upload photo to R2:', err);
+      alert('Photo upload to R2 failed. Please try again.');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
   };
 
   const handleRemovePhoto = (id: string) => {
@@ -214,7 +223,7 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
     const assignedToString = assignedToUsers.length > 0 ? assignedToUsers.join(', ') : 'Unassigned';
 
     const bdData: Breakdown = {
-      id: editingBreakdown ? editingBreakdown.id : `bd-${Date.now()}`,
+      id: editingBreakdown?.id ?? '',
       code: editingBreakdown ? editingBreakdown.code : '',
       machineId: machine.id,
       machineCode: machine.code,
@@ -315,7 +324,7 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
                   {stageBreakdowns.map((bd) => (
                     <div
                       key={bd.id}
-                      onClick={() => handleOpenModal(bd)}
+                      onClick={() => onViewBreakdownDetail?.(bd.id)}
                       className="bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 p-3 rounded-lg text-xs space-y-2 cursor-pointer transition-all hover:border-sky-500 shadow-sm"
                     >
                       <div className="flex items-center justify-between">
@@ -380,7 +389,7 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
               </thead>
               <tbody className="divide-y divide-slate-800">
                 {paginatedBreakdowns.map(bd => (
-                  <tr key={bd.id} onClick={() => handleOpenModal(bd)} className="hover:bg-slate-800/60 cursor-pointer">
+                  <tr key={bd.id} onClick={() => onViewBreakdownDetail?.(bd.id)} className="hover:bg-slate-800/60 cursor-pointer">
                     <td className="p-3.5 font-bold text-sky-400">{bd.code}</td>
                     <td className="p-3.5">
                       <div className="font-bold text-slate-200">{bd.machineCode}</div>
@@ -443,7 +452,7 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
                           </button>
                         )}
                         <button
-                          onClick={() => handleOpenModal(bd)}
+                          onClick={() => onViewBreakdownDetail?.(bd.id)}
                           className="px-2.5 py-1 bg-sky-600/20 text-sky-400 hover:bg-sky-600 hover:text-white rounded text-[11px] font-semibold transition-all"
                         >
                           Details / Edit

@@ -318,7 +318,7 @@ export const SparePartsView: React.FC<SparePartsViewProps> = ({
     e.preventDefault();
     StorageService.saveSparePart(
       {
-        id: editingPart ? editingPart.id : `prt-${Date.now()}`,
+        id: editingPart?.id ?? '',
         partNumber: partNo,
         name: partName,
         category,
@@ -489,7 +489,7 @@ export const SparePartsView: React.FC<SparePartsViewProps> = ({
                     </div>
                     <div>
                       <p className="text-[10px] text-slate-400">Unit Price</p>
-                      <p className="font-bold text-amber-400 text-base">₹{p.unitCost.toFixed(2)}</p>
+                      <p className="font-bold text-amber-400 text-base">₹{(p.unitCost ?? 0).toFixed(2)}</p>
                     </div>
                   </div>
 
@@ -545,7 +545,7 @@ export const SparePartsView: React.FC<SparePartsViewProps> = ({
 
             <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-1">
               <span className="text-[11px] font-bold text-slate-400 uppercase">Total Parts Usage Expense</span>
-              <p className="text-2xl font-extrabold text-emerald-400">₹{totalSpareExpense.toFixed(2)}</p>
+              <p className="text-2xl font-extrabold text-emerald-400">₹{(totalSpareExpense ?? 0).toFixed(2)}</p>
             </div>
           </div>
 
@@ -632,8 +632,8 @@ export const SparePartsView: React.FC<SparePartsViewProps> = ({
 
                       <td className="p-3.5 font-semibold text-slate-300">{log.machineName || 'N/A'}</td>
                       <td className="p-3.5 font-extrabold text-sky-400 text-sm">{log.quantity}</td>
-                      <td className="p-3.5 text-slate-300">₹{log.unitCost.toFixed(2)}</td>
-                      <td className="p-3.5 font-bold text-emerald-400 text-sm">₹{log.totalCost.toFixed(2)}</td>
+                      <td className="p-3.5 text-slate-300">₹{(log.unitCost ?? 0).toFixed(2)}</td>
+                      <td className="p-3.5 font-bold text-emerald-400 text-sm">₹{(log.totalCost ?? 0).toFixed(2)}</td>
                       <td className="p-3.5 text-slate-400">{log.dateUsed}</td>
                       <td className="p-3.5 text-slate-200 font-medium">{log.usedBy || log.technicianName}</td>
                       

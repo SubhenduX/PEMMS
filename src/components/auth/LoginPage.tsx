@@ -16,11 +16,54 @@ import {
   Shield
 } from 'lucide-react';
 import { User, UserRole } from '../../types';
-import { StorageService } from '../../services/storage';
+import { ApiService } from '../../services/api';
 
 interface LoginPageProps {
   onLoginSuccess: (user: User) => void;
 }
+
+const DEMO_USERS: User[] = [
+  {
+    id: 'usr_admin_1',
+    name: 'Subhendu Pradhan',
+    email: 'subhendu@plant.engg.co.in',
+    role: 'ADMIN',
+    department: 'Plant Management',
+    shift: 'Shift A',
+  },
+  {
+    id: 'usr_mgr_1',
+    name: 'Rajesh Kumar',
+    email: 'rajesh.maint@plant.engg.co.in',
+    role: 'MAINTENANCE_MANAGER',
+    department: 'Maintenance',
+    shift: 'Shift A',
+  },
+  {
+    id: 'usr_eng_1',
+    name: 'Amit Verma',
+    email: 'amit.engg@plant.engg.co.in',
+    role: 'PLANT_ENGINEER',
+    department: 'Engineering & PM',
+    shift: 'Shift A',
+  },
+  {
+    id: 'usr_tech_1',
+    name: 'Suresh Patel',
+    email: 'suresh.tech@plant.engg.co.in',
+    role: 'TECHNICIAN',
+    department: 'Mechanical Maintenance',
+    shift: 'Shift A',
+  },
+  {
+    id: 'usr_op_1',
+    name: 'Vikram Singh',
+    email: 'vikram.op@plant.engg.co.in',
+    role: 'OPERATOR',
+    department: 'CNC Machining Bay',
+    shift: 'Shift A',
+  },
+];
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [activeTab, setActiveTab] = useState<'login' | 'demo' | 'register'>('demo');
@@ -40,57 +83,72 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [regPassword, setRegPassword] = useState('');
   const [regSuccess, setRegSuccess] = useState(false);
 
-  const users = StorageService.getUsers();
+  const [isLoading, setIsLoading] = React.useState(false);
+  const users = DEMO_USERS;
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-
-    const found = users.find(
-      u => u.email.toLowerCase() === email.trim().toLowerCase() || u.name.toLowerCase().includes(email.trim().toLowerCase())
-    );
-
-    if (!found) {
-      setError('User account not found. Please check your email or select a demo account below.');
-      return;
+    setIsLoading(true);
+    try {
+      const user = await ApiService.login(email.trim(), password);
+      onLoginSuccess(user);
+    } catch (err: any) {
+      setError(err.message || 'Invalid email or password. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
-
-    if (found.password && found.password !== password) {
-      setError('Invalid password. Please enter the correct password or use Quick Demo Persona login.');
-      return;
-    }
-
-    // Save Auth Session
-    StorageService.setAuthSession(found);
-    onLoginSuccess(found);
   };
 
-  const handleDemoSelect = (demoUser: User) => {
-    StorageService.setAuthSession(demoUser);
-    onLoginSuccess(demoUser);
+  const handleDemoSelect = async (demoUser: User) => {
+    setError(null);
+    setIsLoading(true);
+    try {
+      // Demo users: use their known credentials
+      const credMap: Record<string, string> = {
+        'subhendu@plant.engg.co.in': 'admin',
+        'rajesh.maint@plant.engg.co.in': 'manager',
+        'amit.engg@plant.engg.co.in': 'engineer',
+        'suresh.tech@plant.engg.co.in': 'tech',
+        'vikram.op@plant.engg.co.in': 'operator',
+      };
+      const pwd = credMap[demoUser.email] || 'plant123';
+      const user = await ApiService.login(demoUser.email, pwd);
+      onLoginSuccess(user);
+    } catch (err: any) {
+      setError(err.message || 'Demo login failed.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!regName.trim() || !regEmail.trim()) {
       setError('Please provide name and email.');
       return;
     }
-
-    const newUser = StorageService.addUser({
-      name: regName.trim(),
-      email: regEmail.trim(),
-      role: regRole,
-      department: regDepartment,
-      shift: regShift,
-      password: regPassword || 'plant123'
-    });
-
-    setRegSuccess(true);
-    setTimeout(() => {
-      StorageService.setAuthSession(newUser);
-      onLoginSuccess(newUser);
-    }, 800);
+    setIsLoading(true);
+    setError(null);
+    try {
+      await ApiService.saveUser({
+        name: regName.trim(),
+        email: regEmail.trim(),
+        role: regRole,
+        department: regDepartment,
+        shift: regShift,
+        password: regPassword || 'plant123'
+      } as any);
+      setRegSuccess(true);
+      setTimeout(async () => {
+        const user = await ApiService.login(regEmail.trim(), regPassword || 'plant123');
+        onLoginSuccess(user);
+      }, 800);
+    } catch (err: any) {
+      setError(err.message || 'Registration failed.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const getRoleBadge = (role: UserRole) => {

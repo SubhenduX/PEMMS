@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { StorageService } from '../../services/storage';
+import { ApiService } from '../../services/api';
 import { Machine, User, MachineStatus, MachineCriticality } from '../../types';
 import { Pagination } from '../common/Pagination';
 
@@ -125,21 +126,27 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
     setIsAddModalOpen(true);
   };
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormPhotoUrl(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    setIsUploadingPhoto(true);
+    try {
+      const res = await ApiService.uploadFile(file, 'machines');
+      setFormPhotoUrl(res.url);
+    } catch (err) {
+      console.error('Failed to upload machine photo to R2:', err);
+      alert('Machine photo upload to R2 failed. Please try again.');
+    } finally {
+      setIsUploadingPhoto(false);
     }
   };
 
   const handleSaveMachine = (e: React.FormEvent) => {
     e.preventDefault();
     const machineData: Machine = {
-      id: editingMachine ? editingMachine.id : `mch-${Date.now()}`,
+      id: editingMachine?.id ?? '',
       code: formCode || `MCH-${Math.floor(100 + Math.random() * 900)}`,
       name: formName || 'Unnamed Machine',
       department: formDepartment,
@@ -283,7 +290,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
           <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
             <div>
               <p className="text-xs font-semibold text-slate-400">Hour Meter Reading (HMR)</p>
-              <p className="text-2xl font-extrabold text-sky-400 mt-1">{activeMachine.runningHmr.toFixed(1)} <span className="text-xs font-medium text-slate-400">Hours</span></p>
+              <p className="text-2xl font-extrabold text-sky-400 mt-1">{(activeMachine.runningHmr ?? 0).toFixed(1)} <span className="text-xs font-medium text-slate-400">Hours</span></p>
             </div>
             <p className="text-[11px] text-slate-500">Last HMR Logged: {activeMachine.lastHmrUpdate}</p>
           </div>
@@ -679,7 +686,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
                   </td>
 
                   <td className="p-3.5 font-bold text-slate-200">
-                    {m.runningHmr.toFixed(1)} hrs
+                    {(m.runningHmr ?? 0).toFixed(1)} hrs
                   </td>
 
                   <td className="p-3.5">

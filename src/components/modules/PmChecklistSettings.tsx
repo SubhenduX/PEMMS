@@ -111,7 +111,7 @@ export const PmChecklistSettings: React.FC<PmChecklistSettingsProps> = ({ curren
     const firstM = assignedMachines[0];
 
     const updatedChecklist: PmMasterChecklist = {
-      id: editingChecklist ? editingChecklist.id : `mchk-${Date.now()}`,
+      id: editingChecklist?.id ?? '',
       title: title.trim(),
       category: category.trim() || 'General Maintenance',
       frequency,

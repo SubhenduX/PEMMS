@@ -58,7 +58,7 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ currentUser, onDataC
     }
 
     const newRecord: TrainingRecord = {
-      id: editingTraining ? editingTraining.id : `trn-${Date.now()}`,
+      id: editingTraining?.id ?? '',
       title: title.trim(),
       trainer: trainer.trim(),
       traineeNames: traineeNames.trim(),

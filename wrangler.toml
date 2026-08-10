@@ -1,0 +1,22 @@
+name = "pemms"
+pages_build_output_dir = "dist"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pemms-db"
+database_id = "4b7e8911-f17e-431c-95e9-7cbd86e680a4"
+
+[[r2_buckets]]
+binding = "STORAGE"
+bucket_name = "pemms-storage"
+
+[vars]
+# Add non-secret environment variables here
+
+# Secrets are set via: npx wrangler pages secret put GEMINI_API_KEY
+# Do NOT put secret values in this file
+
+[dev]
+port = 8788

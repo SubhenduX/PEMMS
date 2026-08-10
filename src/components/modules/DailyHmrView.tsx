@@ -117,7 +117,7 @@ export const DailyHmrView: React.FC<DailyHmrViewProps> = ({ currentUser, onDataC
               >
                 {machines.map((m, idx) => (
                   <option key={`hmr-mch-${m.id}-${idx}`} value={m.id}>
-                    {m.code} - {m.name} ({m.runningHmr.toFixed(1)} hrs)
+                    {m.code} - {m.name} ({(m.runningHmr ?? 0).toFixed(1)} hrs)
                   </option>
                 ))}
               </select>
@@ -127,7 +127,7 @@ export const DailyHmrView: React.FC<DailyHmrViewProps> = ({ currentUser, onDataC
               <div className="bg-slate-950/60 p-3 rounded-lg border border-slate-800 text-xs space-y-1">
                 <div className="flex justify-between">
                   <span className="text-slate-400">Current HMR:</span>
-                  <strong className="text-sky-400 font-extrabold">{currentMachine.runningHmr.toFixed(1)} hrs</strong>
+                  <strong className="text-sky-400 font-extrabold">{(currentMachine.runningHmr ?? 0).toFixed(1)} hrs</strong>
                 </div>
                 <div className="flex justify-between text-[11px] text-slate-500">
                   <span>Last Updated:</span>
@@ -213,8 +213,8 @@ export const DailyHmrView: React.FC<DailyHmrViewProps> = ({ currentUser, onDataC
 
                     <div className="flex items-center gap-3 shrink-0">
                       <div className="text-right">
-                        <p className="text-sm font-extrabold text-slate-200">{log.currentHmr.toFixed(1)} hrs</p>
-                        <p className="text-[10px] font-bold text-emerald-400">+{log.operatingHours.toFixed(1)} hrs run</p>
+                        <p className="text-sm font-extrabold text-slate-200">{(log.currentHmr ?? 0).toFixed(1)} hrs</p>
+                        <p className="text-[10px] font-bold text-emerald-400">+{(log.operatingHours ?? 0).toFixed(1)} hrs run</p>
                         <p className="text-[10px] text-slate-500 mt-0.5">{new Date(log.loggedAt).toLocaleString()}</p>
                       </div>
 
