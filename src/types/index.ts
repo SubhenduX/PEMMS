@@ -337,6 +337,31 @@ export interface AuditLog {
   details: string;
 }
 
+export interface HoldRecord {
+  id: string;
+  code: string; // e.g. HLD-2026-001
+  lineNo: string;
+  date: string;
+  timeFrom: string;
+  timeTo: string;
+  caseNoFrom: number;
+  caseNoTo: number;
+  totalCases: number;
+  status: 'HOLD' | 'PASS' | string;
+  reason: string;
+  recheckedDetails?: string;
+  recheckedDate?: string;
+  brandName: string;
+  operatorName: string;
+  shiftIncharge: string;
+  supervisor: string;
+  photos?: Array<{ id: string; url: string; fileName?: string; tag?: string }>;
+  isDraft?: boolean;
+  linkedBreakdownId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PlantKPIs {
   totalMachines: number;
   machinesRunning: number;
@@ -372,4 +397,7 @@ export interface PlantSettings {
   issueTagTypes?: string[];
   issueStatuses?: string[];
   safetyStatuses?: string[];
+  supervisors?: string[];
+  brandNames?: string[];
 }
+

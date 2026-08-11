@@ -74,3 +74,19 @@ export const onRequestPut: PagesFunction<Env> = async ({ params, request, env })
   return json({ success: true });
 };
 
+export const onRequestDelete: PagesFunction<Env> = async ({ params, request, env }) => {
+  const current = await env.DB.prepare('SELECT * FROM pm_executions WHERE id = ?').bind(params.id).first<any>();
+  if (!current) return err('PM execution not found', 404);
+
+  await env.DB.prepare('DELETE FROM pm_execution_photos WHERE execution_id = ?').bind(params.id).run();
+  await env.DB.prepare('DELETE FROM pm_executions WHERE id = ?').bind(params.id).run();
+
+  const actorId = request.headers.get('X-User-Id') || 'system';
+  const actorName = request.headers.get('X-User-Name') || 'System';
+  const actorRole = request.headers.get('X-User-Role') || 'TECHNICIAN';
+  await logAudit(env.DB, actorId, actorName, actorRole, 'DELETE_PM_EXECUTION', 'PM', `Deleted PM execution: ${current.code}`);
+
+  return json({ success: true });
+};
+
+

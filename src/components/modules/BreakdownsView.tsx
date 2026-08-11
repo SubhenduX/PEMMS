@@ -20,6 +20,7 @@ import { StorageService } from '../../services/storage';
 import { ApiService } from '../../services/api';
 import { User as UserType, Breakdown, BreakdownStatus, BreakdownPartUsed, BreakdownPhoto } from '../../types';
 import { Pagination } from '../common/Pagination';
+import { generateNextCode } from '../../utils/sequenceUtils';
 
 interface BreakdownsViewProps {
   currentUser: UserType;
@@ -50,7 +51,7 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
 
   // Form State
   const [machineId, setMachineId] = useState(machines[0]?.id || '');
-  const [failureMode, setFailureMode] = useState(settings.failureModes[0] || 'Hydraulic Leak');
+  const [failureMode, setFailureMode] = useState('');
   const [failureDescription, setFailureDescription] = useState('');
   const [priority, setPriority] = useState<'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW'>('HIGH');
   const [assignedToUsers, setAssignedToUsers] = useState<string[]>(['Suresh Patil']);
@@ -59,6 +60,15 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
   const [actionTaken, setActionTaken] = useState('');
   const [downtimeStart, setDowntimeStart] = useState(new Date().toISOString().slice(0, 16));
   const [downtimeEnd, setDowntimeEnd] = useState('');
+
+  // Hold Section in Breakdown Form
+  const [isOnHold, setIsOnHold] = useState(false);
+  const [holdLineNo, setHoldLineNo] = useState('Line 1');
+  const [holdCaseFrom, setHoldCaseFrom] = useState<number>(1);
+  const [holdCaseTo, setHoldCaseTo] = useState<number>(100);
+  const [holdReason, setHoldReason] = useState('');
+  const [holdBrand, setHoldBrand] = useState('Amrut Standard');
+  const [holdSupervisor, setHoldSupervisor] = useState('Plant Supervisor');
   
   // Breakdown Photos State
   const [bdPhotos, setBdPhotos] = useState<BreakdownPhoto[]>([]);
@@ -102,10 +112,11 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
       setPartsUsedList(bd.partsUsed || []);
       setBdPhotos(bd.photos || []);
       setAiDiagnosis(bd.aiDiagnostics || null);
+      setIsOnHold(bd.status === 'WAITING_PARTS' || bd.status === 'ON_HOLD');
     } else {
       setEditingBreakdown(null);
       setMachineId(machines[0]?.id || '');
-      setFailureMode(settings.failureModes[0] || 'Hydraulic Leak');
+      setFailureMode(''); // Blank form start
       setFailureDescription('');
       setPriority('HIGH');
       setAssignedToUsers(['Suresh Patil']);
@@ -117,6 +128,7 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
       setPartsUsedList([]);
       setBdPhotos([]);
       setAiDiagnosis(null);
+      setIsOnHold(false);
     }
     setPhotoTag('FAILURE_LOCATION');
     setIsModalOpen(true);
@@ -221,19 +233,20 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
     if (!machine) return;
 
     const assignedToString = assignedToUsers.length > 0 ? assignedToUsers.join(', ') : 'Unassigned';
+    const generatedCode = editingBreakdown ? editingBreakdown.code : generateNextCode('BD', breakdowns.map(b => b.code));
 
     const bdData: Breakdown = {
       id: editingBreakdown?.id ?? '',
-      code: editingBreakdown ? editingBreakdown.code : '',
+      code: generatedCode,
       machineId: machine.id,
       machineCode: machine.code,
       machineName: machine.name,
       area: machine.area,
       reportedBy: editingBreakdown ? editingBreakdown.reportedBy : currentUser.name,
       assignedTo: assignedToString,
-      status,
+      status: isOnHold && status !== 'ON_HOLD' ? 'WAITING_PARTS' : status,
       priority,
-      failureMode,
+      failureMode: failureMode || 'General Breakdown',
       failureDescription,
       rootCause,
       actionTaken,
@@ -247,6 +260,27 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
     };
 
     StorageService.saveBreakdown(bdData, currentUser);
+
+    if (isOnHold) {
+      StorageService.addHoldRecord({
+        lineNo: holdLineNo || machine.area || 'Line 1',
+        date: new Date().toISOString().split('T')[0],
+        timeFrom: downtimeStart ? downtimeStart.slice(11, 16) : '08:00',
+        timeTo: downtimeEnd ? downtimeEnd.slice(11, 16) : '17:00',
+        caseNoFrom: Number(holdCaseFrom || 1),
+        caseNoTo: Number(holdCaseTo || 100),
+        totalCases: Math.max(1, Number(holdCaseTo || 100) - Number(holdCaseFrom || 1) + 1),
+        status: 'HOLD',
+        reason: holdReason || failureDescription || `Breakdown Hold: ${bdData.code}`,
+        brandName: holdBrand || 'Amrut Standard',
+        operatorName: currentUser.name,
+        shiftIncharge: currentUser.name,
+        supervisor: holdSupervisor || 'Plant Supervisor',
+        linkedBreakdownId: bdData.id || generatedCode,
+        photos: bdPhotos
+      }, currentUser);
+    }
+
     setIsModalOpen(false);
     onDataChanged();
   };
@@ -662,6 +696,89 @@ export const BreakdownsView: React.FC<BreakdownsViewProps> = ({ currentUser, onD
                     className="w-full bg-slate-800 border border-slate-700 rounded p-2 text-xs text-slate-200"
                   />
                 </div>
+              </div>
+
+              {/* Hold Section */}
+              <div className="bg-purple-950/20 border border-purple-800/40 p-3.5 rounded-lg space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isOnHold}
+                      onChange={(e) => setIsOnHold(e.target.checked)}
+                      className="w-4 h-4 rounded border-purple-700 text-purple-600 focus:ring-purple-500 bg-slate-900"
+                    />
+                    <span className="text-xs font-bold text-purple-300">Create Quality / Production On-Hold Record for this Breakdown</span>
+                  </label>
+                </div>
+
+                {isOnHold && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-purple-800/30 text-xs">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-purple-300 mb-1">Production Line No *</label>
+                      <input
+                        type="text"
+                        value={holdLineNo}
+                        onChange={(e) => setHoldLineNo(e.target.value)}
+                        placeholder="e.g. Line 1"
+                        className="w-full bg-slate-900 border border-purple-700/60 rounded p-2 text-xs text-slate-200"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-purple-300 mb-1">Case No From *</label>
+                      <input
+                        type="number"
+                        value={holdCaseFrom}
+                        onChange={(e) => setHoldCaseFrom(Number(e.target.value))}
+                        className="w-full bg-slate-900 border border-purple-700/60 rounded p-2 text-xs text-slate-200"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-purple-300 mb-1">Case No To *</label>
+                      <input
+                        type="number"
+                        value={holdCaseTo}
+                        onChange={(e) => setHoldCaseTo(Number(e.target.value))}
+                        className="w-full bg-slate-900 border border-purple-700/60 rounded p-2 text-xs text-slate-200"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-purple-300 mb-1">Brand Name *</label>
+                      <input
+                        type="text"
+                        value={holdBrand}
+                        onChange={(e) => setHoldBrand(e.target.value)}
+                        placeholder="e.g. Amrut Single Malt"
+                        className="w-full bg-slate-900 border border-purple-700/60 rounded p-2 text-xs text-slate-200"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-purple-300 mb-1">Reason for Hold *</label>
+                      <input
+                        type="text"
+                        value={holdReason}
+                        onChange={(e) => setHoldReason(e.target.value)}
+                        placeholder="e.g. Seal Leakage / Torque Inspection"
+                        className="w-full bg-slate-900 border border-purple-700/60 rounded p-2 text-xs text-slate-200"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-purple-300 mb-1">Supervisor *</label>
+                      <input
+                        type="text"
+                        value={holdSupervisor}
+                        onChange={(e) => setHoldSupervisor(e.target.value)}
+                        placeholder="Supervisor Name"
+                        className="w-full bg-slate-900 border border-purple-700/60 rounded p-2 text-xs text-slate-200"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">

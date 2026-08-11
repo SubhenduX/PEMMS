@@ -7,7 +7,7 @@
 import {
   Machine, HmrLog, DailyLog, Breakdown, PmSchedule, PmExecution,
   SparePart, SparePartUsedLog, PmMasterChecklist, TrainingRecord,
-  MachineIssue, SafetyIssue, AuditLog, PlantKPIs, PlantSettings, User
+  MachineIssue, SafetyIssue, AuditLog, PlantKPIs, PlantSettings, User, HoldRecord
 } from '../types';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -191,6 +191,7 @@ export const ApiService = {
     if (exe.id) return apiPut(`/pm/executions/${exe.id}`, exe);
     return apiPost('/pm/executions', exe);
   },
+  deletePmExecution: (id: string): Promise<{ success: boolean }> => apiDelete(`/pm/executions/${id}`),
 
   getPmMasterChecklists: (): Promise<PmMasterChecklist[]> => apiGet<PmMasterChecklist[]>('/pm/checklists'),
   savePmMasterChecklist: (cl: Partial<PmMasterChecklist> & { id?: string }): Promise<{ success: boolean; id: string }> => {
@@ -211,6 +212,17 @@ export const ApiService = {
     apiGet<SparePartUsedLog[]>('/spare-parts/usage', { partId }),
   logSparePartUsage: (usage: Omit<SparePartUsedLog, 'id' | 'totalCost' | 'createdAt'>): Promise<{ success: boolean; id: string; totalCost: number }> =>
     apiPost('/spare-parts/usage', usage),
+  deleteSparePartUsed: (id: string): Promise<{ success: boolean }> => apiDelete(`/spare-parts/usage/${id}`),
+
+  getHoldRecords: (status?: string): Promise<HoldRecord[]> =>
+    apiGet<HoldRecord[]>('/hold', { status }),
+  getHoldRecord: (id: string): Promise<HoldRecord> => apiGet<HoldRecord>(`/hold/${id}`),
+  saveHoldRecord: (rec: Partial<HoldRecord> & { id?: string }): Promise<{ success: boolean; id: string; code?: string }> => {
+    if (rec.id) return apiPut(`/hold/${rec.id}`, rec);
+    return apiPost('/hold', rec);
+  },
+  deleteHoldRecord: (id: string): Promise<{ success: boolean }> => apiDelete(`/hold/${id}`),
+
 
   getTrainingRecords: (): Promise<TrainingRecord[]> => apiGet<TrainingRecord[]>('/training'),
   saveTrainingRecord: (tr: Partial<TrainingRecord> & { id?: string }): Promise<{ success: boolean; id: string }> => {

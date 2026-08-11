@@ -11,7 +11,7 @@ import { ApiService } from '../services/api';
 import {
   Machine, HmrLog, DailyLog, Breakdown, PmSchedule, PmExecution,
   SparePart, SparePartUsedLog, PmMasterChecklist, TrainingRecord,
-  MachineIssue, SafetyIssue, AuditLog, PlantKPIs, PlantSettings, User
+  MachineIssue, SafetyIssue, AuditLog, PlantKPIs, PlantSettings, User, HoldRecord
 } from '../types';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -28,6 +28,7 @@ interface DataState {
   pmMasterChecklists: PmMasterChecklist[];
   spareParts: SparePart[];
   sparePartsUsed: SparePartUsedLog[];
+  holdRecords: HoldRecord[];
   trainings: TrainingRecord[];
   machineIssues: MachineIssue[];
   safetyIssues: SafetyIssue[];
@@ -87,7 +88,7 @@ export function DataProvider({ children, enabled }: { children: ReactNode; enabl
   const [data, setData] = useState<DataState>({
     machines: [], hmrLogs: [], dailyLogs: [], breakdowns: [],
     pmSchedules: [], pmExecutions: [], pmMasterChecklists: [],
-    spareParts: [], sparePartsUsed: [], trainings: [],
+    spareParts: [], sparePartsUsed: [], holdRecords: [], trainings: [],
     machineIssues: [], safetyIssues: [], auditLogs: [],
     settings: DEFAULT_SETTINGS, users: [], kpis: DEFAULT_KPIS,
     isLoading: false, error: null,
@@ -111,7 +112,7 @@ export function DataProvider({ children, enabled }: { children: ReactNode; enabl
         const [
           machines, hmrLogs, dailyLogs, breakdowns,
           pmSchedules, pmExecutions, pmMasterChecklists,
-          spareParts, sparePartsUsed, trainings,
+          spareParts, sparePartsUsed, holdRecords, trainings,
           machineIssues, safetyIssues, auditLogs,
           settings, users, kpis
         ] = await Promise.allSettled([
@@ -124,6 +125,7 @@ export function DataProvider({ children, enabled }: { children: ReactNode; enabl
           ApiService.getPmMasterChecklists(),
           ApiService.getSpareParts(),
           ApiService.getSparePartsUsed(),
+          ApiService.getHoldRecords(),
           ApiService.getTrainingRecords(),
           ApiService.getMachineIssues(),
           ApiService.getSafetyIssues(),
@@ -148,6 +150,7 @@ export function DataProvider({ children, enabled }: { children: ReactNode; enabl
           pmMasterChecklists: resolve(pmMasterChecklists, []),
           spareParts: resolve(spareParts, []),
           sparePartsUsed: resolve(sparePartsUsed, []),
+          holdRecords: resolve(holdRecords, []),
           trainings: resolve(trainings, []),
           machineIssues: resolve(machineIssues, []),
           safetyIssues: resolve(safetyIssues, []),
@@ -208,6 +211,7 @@ export function createStorageServiceShim(data: DataContextType) {
     getPmMasterChecklists: () => data.pmMasterChecklists,
     getSpareParts: () => data.spareParts,
     getSparePartsUsed: () => data.sparePartsUsed,
+    getHoldRecords: () => data.holdRecords,
     getTrainings: () => data.trainings,
     getTrainingRecords: () => data.trainings,
     getMachineIssues: () => data.machineIssues,
@@ -269,7 +273,7 @@ export function createStorageServiceShim(data: DataContextType) {
     // PM Executions
     savePmExecution: (e: any, _user?: any) => withRefresh(api.savePmExecution(e)),
     addPmExecution: (e: any, _user?: any) => withRefresh(api.savePmExecution(e)),
-    deletePmExecution: (id: string, _user?: any) => {},
+    deletePmExecution: (id: string, _user?: any) => withRefresh(api.deletePmExecution(id)),
 
     // PM Checklists
     savePmMasterChecklist: (cl: any, _user?: any) => withRefresh(api.savePmMasterChecklist(cl)),
@@ -283,7 +287,15 @@ export function createStorageServiceShim(data: DataContextType) {
     updateSparePart: (p: any, _user?: any) => withRefresh(api.saveSparePart(p)),
     deleteSparePart: (id: string, _user?: any) => withRefresh(api.deleteSparePart(id)),
     addSparePartUsed: (u: any, _user?: any) => withRefresh(api.logSparePartUsage(u)),
-    deleteSparePartUsed: (id: string, _user?: any) => {},// read-only log, no delete
+    deleteSparePartUsed: (id: string, _user?: any) => withRefresh(api.deleteSparePartUsed(id)),
+
+    // Hold Records
+    getHoldRecordById: (id: string) => data.holdRecords.find(r => r.id === id) ?? null,
+    saveHoldRecord: (rec: any, _user?: any) => withRefresh(api.saveHoldRecord(rec)),
+    addHoldRecord: (rec: any, _user?: any) => withRefresh(api.saveHoldRecord(rec)),
+    updateHoldRecord: (rec: any, _user?: any) => withRefresh(api.saveHoldRecord(rec)),
+    deleteHoldRecord: (id: string, _user?: any) => withRefresh(api.deleteHoldRecord(id)),
+
 
     // Training
     addTraining: (t: any, _user?: any) => withRefresh(api.saveTrainingRecord(t)),

@@ -392,12 +392,12 @@ export const PmDetailPage: React.FC<PmDetailPageProps> = ({
         {/* Plant Branding */}
         <div className="border-b border-slate-800 print:border-black pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <div className="flex items-center gap-2 text-sky-400 print:text-blue-700 font-black text-lg">
-              <Building2 className="w-6 h-6" />
-              <span>{settings.plantName || 'Industrial Manufacturing Plant'}</span>
+            <div className="flex items-center gap-2 text-sky-400 print:text-black font-black text-xl">
+              <Building2 className="w-6 h-6 print:hidden" />
+              <span>Amrut Distilleries</span>
             </div>
-            <p className="text-xs text-slate-400 print:text-gray-600 mt-0.5">
-              Preventive Maintenance (PM) Inspection Report &bull; {settings.address || 'Plant Engineering Division'}
+            <p className="text-xs text-slate-400 print:text-gray-700 mt-0.5 font-semibold">
+              Preventive Maintenance (PM) Inspection Record &bull; Duggavati Village, Harihar
             </p>
           </div>
           <div className="text-right w-full sm:w-auto">
@@ -624,15 +624,15 @@ export const PmDetailPage: React.FC<PmDetailPageProps> = ({
         <div className="pt-8 border-t border-slate-800 print:border-gray-400 grid grid-cols-3 gap-6 text-center text-xs">
           <div className="space-y-8">
             <div className="border-b border-slate-700 print:border-gray-400 h-10"></div>
-            <p className="font-semibold text-slate-300 print:text-black">Executing Technician Signature</p>
+            <p className="font-bold text-slate-300 print:text-black">Assigned Technician Signature</p>
           </div>
           <div className="space-y-8">
             <div className="border-b border-slate-700 print:border-gray-400 h-10"></div>
-            <p className="font-semibold text-slate-300 print:text-black">Maintenance Lead Inspector</p>
+            <p className="font-bold text-slate-300 print:text-black">Maintenance Lead Inspector</p>
           </div>
           <div className="space-y-8">
             <div className="border-b border-slate-700 print:border-gray-400 h-10"></div>
-            <p className="font-semibold text-slate-300 print:text-black">Quality Assurance Approval</p>
+            <p className="font-bold text-slate-300 print:text-black">Quality Assurance Approval</p>
           </div>
         </div>
 

@@ -356,3 +356,31 @@ CREATE INDEX IF NOT EXISTS idx_spare_parts_stock ON spare_parts(current_stock, m
 CREATE INDEX IF NOT EXISTS idx_audit_logs_ts ON audit_logs(timestamp);
 CREATE INDEX IF NOT EXISTS idx_machine_issues_status ON machine_issues(status);
 CREATE INDEX IF NOT EXISTS idx_safety_issues_status ON safety_issues(status);
+
+-- Hold Records
+CREATE TABLE IF NOT EXISTS hold_records (
+  id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  line_no TEXT NOT NULL,
+  date TEXT NOT NULL,
+  time_from TEXT NOT NULL,
+  time_to TEXT NOT NULL,
+  case_no_from REAL NOT NULL,
+  case_no_to REAL NOT NULL,
+  total_cases REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'HOLD',
+  reason TEXT NOT NULL,
+  rechecked_details TEXT,
+  rechecked_date TEXT,
+  brand_name TEXT NOT NULL,
+  operator_name TEXT NOT NULL,
+  shift_incharge TEXT NOT NULL,
+  supervisor TEXT NOT NULL,
+  photos_json TEXT DEFAULT '[]',
+  is_draft INTEGER NOT NULL DEFAULT 0,
+  linked_breakdown_id TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  deleted_at TEXT
+);
+

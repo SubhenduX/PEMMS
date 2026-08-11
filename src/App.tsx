@@ -18,6 +18,7 @@ import { MachinesView } from './components/modules/MachinesView';
 import { DailyHmrView } from './components/modules/DailyHmrView';
 import { DailyLogsView } from './components/modules/DailyLogsView';
 import { BreakdownsView } from './components/modules/BreakdownsView';
+import { HoldView } from './components/modules/HoldView';
 import { PmView } from './components/modules/PmView';
 import { PmSettingsView } from './components/modules/PmSettingsView';
 import { SparePartsView } from './components/modules/SparePartsView';
@@ -133,6 +134,7 @@ function AppInner({ authSession, currentUser, onLogout, onSwitchUser }: {
               {activeTab === 'breakdowns' && (
                 <BreakdownsView currentUser={currentUser} onDataChanged={handleDataChanged} onViewBreakdownDetail={(id) => setViewingBreakdownId(id)} />
               )}
+              {activeTab === 'hold' && <HoldView currentUser={currentUser} onDataChanged={handleDataChanged} />}
               {activeTab === 'pm' && (
                 <PmView currentUser={currentUser} onDataChanged={handleDataChanged} onViewPmDetail={(id) => setViewingPmId(id)} />
               )}

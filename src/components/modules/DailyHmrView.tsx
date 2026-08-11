@@ -13,9 +13,17 @@ export const DailyHmrView: React.FC<DailyHmrViewProps> = ({ currentUser, onDataC
   const machines = StorageService.getMachines();
   const hmrLogs = StorageService.getHmrLogs();
 
+  const settings = StorageService.getPlantSettings();
+  const configuredShifts = settings.shifts || [
+    { name: 'Shift A', startTime: '06:00', endTime: '14:00' },
+    { name: 'Shift B', startTime: '14:00', endTime: '22:00' },
+    { name: 'Shift C', startTime: '22:00', endTime: '06:00' }
+  ];
+
   const [selectedMachineId, setSelectedMachineId] = useState(machines[0]?.id || '');
   const [newHmr, setNewHmr] = useState<number>(machines[0]?.runningHmr || 0);
-  const [shift, setShift] = useState('Shift A (06:00-14:00)');
+  const [shift, setShift] = useState(`${configuredShifts[0]?.name || 'Shift A'} (${configuredShifts[0]?.startTime || '06:00'}-${configuredShifts[0]?.endTime || '14:00'})`);
+  const [loggedBy, setLoggedBy] = useState(currentUser.name);
   const [notes, setNotes] = useState('');
 
   // Edit Modal State
@@ -50,7 +58,8 @@ export const DailyHmrView: React.FC<DailyHmrViewProps> = ({ currentUser, onDataC
       return;
     }
 
-    StorageService.logHmr(selectedMachineId, Number(newHmr), currentUser, shift, notes);
+    const loggingUser = { ...currentUser, name: loggedBy.trim() || currentUser.name };
+    StorageService.logHmr(selectedMachineId, Number(newHmr), loggingUser, shift, notes);
     setNotes('');
     onDataChanged();
   };
@@ -154,15 +163,29 @@ export const DailyHmrView: React.FC<DailyHmrViewProps> = ({ currentUser, onDataC
             </div>
 
             <div>
+              <label className="block text-xs font-semibold text-slate-400 mb-1">Logged By (User Name) *</label>
+              <input
+                type="text"
+                value={loggedBy}
+                onChange={(e) => setLoggedBy(e.target.value)}
+                placeholder="Operator / Engineer Name"
+                className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500 font-semibold"
+                required
+              />
+            </div>
+
+            <div>
               <label className="block text-xs font-semibold text-slate-400 mb-1">Shift</label>
               <select
                 value={shift}
                 onChange={(e) => setShift(e.target.value)}
                 className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200"
               >
-                <option value="Shift A (06:00-14:00)">Shift A (06:00-14:00)</option>
-                <option value="Shift B (14:00-22:00)">Shift B (14:00-22:00)</option>
-                <option value="Shift C (22:00-06:00)">Shift C (22:00-06:00)</option>
+                {configuredShifts.map((s, idx) => (
+                  <option key={`hmr-shift-${idx}`} value={`${s.name} (${s.startTime}-${s.endTime})`}>
+                    {s.name} ({s.startTime}-{s.endTime})
+                  </option>
+                ))}
               </select>
             </div>
 

@@ -224,7 +224,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
       <div className="space-y-6">
         
         {/* Back Button & 360 Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-4 print:hidden">
           <button
             onClick={() => onSelectMachine(null)}
             className="flex items-center gap-2 text-xs font-semibold text-sky-400 hover:text-sky-300 bg-slate-900 border border-slate-800 px-3 py-2 rounded-lg"
@@ -234,6 +234,14 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
           </button>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => window.print()}
+              className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg text-xs font-semibold"
+            >
+              <Printer className="w-4 h-4 text-sky-400" />
+              <span>Print PDF Report</span>
+            </button>
+
             <button
               onClick={() => setQrModalMachine(activeMachine)}
               className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg text-xs font-semibold"
@@ -252,8 +260,170 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
           </div>
         </div>
 
+        {/* PRINT ONLY: 2-Page Machine Report */}
+        <div className="hidden print:block space-y-6 bg-white text-black p-4">
+          {/* PAGE 1: Machine Profile & Specs */}
+          <div className="page-break-after space-y-4">
+            <div className="border-b-2 border-black pb-3 flex justify-between items-center">
+              <div>
+                <h1 className="text-xl font-black uppercase tracking-wide text-black">Amrut Distilleries</h1>
+                <p className="text-xs font-semibold text-gray-700">Machine Equipment Master Specification Record • Maintenance Dept</p>
+              </div>
+              <div className="text-right">
+                <span className="text-sm font-black font-mono">{activeMachine.code}</span>
+                <p className="text-[10px] text-gray-500">Report Date: {new Date().toLocaleDateString()}</p>
+              </div>
+            </div>
+
+            <div className="flex gap-4 items-start border p-3 rounded border-gray-300">
+              <img
+                src={activeMachine.photoUrl || 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80'}
+                alt={activeMachine.name}
+                className="w-32 h-32 object-cover border border-gray-400 rounded"
+              />
+              <div className="space-y-1 text-xs">
+                <h2 className="text-lg font-black text-black">{activeMachine.name}</h2>
+                <p><strong>Department:</strong> {activeMachine.department} &bull; <strong>Area:</strong> {activeMachine.area}</p>
+                <p><strong>Status:</strong> {activeMachine.status} &bull; <strong>Criticality:</strong> {activeMachine.criticality}</p>
+                <p><strong>Running HMR:</strong> {activeMachine.runningHmr.toFixed(1)} hrs (Last log: {activeMachine.lastHmrUpdate})</p>
+                <p><strong>Make:</strong> {activeMachine.make} &bull; <strong>Model:</strong> {activeMachine.model}</p>
+                <p><strong>Serial No:</strong> {activeMachine.serialNumber} &bull; <strong>Installed:</strong> {activeMachine.installationDate}</p>
+              </div>
+            </div>
+
+            <div className="border p-3 rounded border-gray-300 space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-black border-b pb-1">Technical Specifications</h3>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                {Object.entries(activeMachine.specs || {}).map(([k, v]) => (
+                  <div key={k}><strong className="text-gray-700">{k}:</strong> {v}</div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* PAGE 2: Historical Logs (Last 25) */}
+          <div className="space-y-4">
+            <div className="border-b-2 border-black pb-2 flex justify-between items-center">
+              <h2 className="text-sm font-bold uppercase tracking-wider">Page 2: Recent Logs & Maintenance Records (Last 25)</h2>
+              <span className="text-xs font-mono">{activeMachine.code} - {activeMachine.name}</span>
+            </div>
+
+            {/* Daily HMR Logs */}
+            <div className="space-y-1">
+              <h3 className="text-xs font-bold uppercase text-gray-800 border-b border-gray-300 pb-0.5">Daily HMR Log Entries (Last 25)</h3>
+              <table className="w-full text-[10px] text-left border-collapse border border-gray-300">
+                <thead>
+                  <tr className="bg-gray-100 border-b border-gray-300">
+                    <th className="p-1 border-r">Date / Time</th>
+                    <th className="p-1 border-r">Current HMR</th>
+                    <th className="p-1 border-r">Operating Hours</th>
+                    <th className="p-1 border-r">Shift</th>
+                    <th className="p-1">Logged By</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hmrLogs.slice(0, 25).map((l, i) => (
+                    <tr key={`prt-hmr-${l.id}-${i}`} className="border-b border-gray-200">
+                      <td className="p-1 border-r">{new Date(l.loggedAt).toLocaleString()}</td>
+                      <td className="p-1 border-r font-bold">{l.currentHmr} hrs</td>
+                      <td className="p-1 border-r">+{l.operatingHours} hrs</td>
+                      <td className="p-1 border-r">{l.shift}</td>
+                      <td className="p-1">{l.loggedBy}</td>
+                    </tr>
+                  ))}
+                  {hmrLogs.length === 0 && <tr><td colSpan={5} className="p-1 text-gray-500 italic">No HMR logs recorded</td></tr>}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Breakdowns */}
+            <div className="space-y-1">
+              <h3 className="text-xs font-bold uppercase text-gray-800 border-b border-gray-300 pb-0.5">Breakdowns & Maintenance Repairs (Last 25)</h3>
+              <table className="w-full text-[10px] text-left border-collapse border border-gray-300">
+                <thead>
+                  <tr className="bg-gray-100 border-b border-gray-300">
+                    <th className="p-1 border-r">BD Code</th>
+                    <th className="p-1 border-r">Failure Mode</th>
+                    <th className="p-1 border-r">Status</th>
+                    <th className="p-1 border-r">Start Time</th>
+                    <th className="p-1 border-r">Reported By</th>
+                    <th className="p-1">Assigned Technician</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bds.slice(0, 25).map((b, i) => (
+                    <tr key={`prt-bd-${b.id}-${i}`} className="border-b border-gray-200">
+                      <td className="p-1 border-r font-bold">{b.code}</td>
+                      <td className="p-1 border-r">{b.failureMode}</td>
+                      <td className="p-1 border-r font-bold">{b.status}</td>
+                      <td className="p-1 border-r">{new Date(b.downtimeStart).toLocaleString()}</td>
+                      <td className="p-1 border-r">{b.reportedBy}</td>
+                      <td className="p-1">{b.assignedTo || 'Unassigned'}</td>
+                    </tr>
+                  ))}
+                  {bds.length === 0 && <tr><td colSpan={6} className="p-1 text-gray-500 italic">No breakdowns recorded</td></tr>}
+                </tbody>
+              </table>
+            </div>
+
+            {/* PM History */}
+            <div className="space-y-1">
+              <h3 className="text-xs font-bold uppercase text-gray-800 border-b border-gray-300 pb-0.5">PM Execution History (Last 25)</h3>
+              <table className="w-full text-[10px] text-left border-collapse border border-gray-300">
+                <thead>
+                  <tr className="bg-gray-100 border-b border-gray-300">
+                    <th className="p-1 border-r">PM Code</th>
+                    <th className="p-1 border-r">Title</th>
+                    <th className="p-1 border-r">Executed Date</th>
+                    <th className="p-1 border-r">Executed HMR</th>
+                    <th className="p-1">Executed By</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pmExecutions.slice(0, 25).map((pe, i) => (
+                    <tr key={`prt-pe-${pe.id}-${i}`} className="border-b border-gray-200">
+                      <td className="p-1 border-r font-bold">{pe.code}</td>
+                      <td className="p-1 border-r">{pe.scheduleTitle || pe.title}</td>
+                      <td className="p-1 border-r">{new Date(pe.executedAt).toLocaleString()}</td>
+                      <td className="p-1 border-r">{pe.executedHmr} hrs</td>
+                      <td className="p-1">{pe.executedBy || pe.technicianName}</td>
+                    </tr>
+                  ))}
+                  {pmExecutions.length === 0 && <tr><td colSpan={5} className="p-1 text-gray-500 italic">No PM executions recorded</td></tr>}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Shift Activity Logs */}
+            <div className="space-y-1">
+              <h3 className="text-xs font-bold uppercase text-gray-800 border-b border-gray-300 pb-0.5">Shift Activity Logs (Last 25)</h3>
+              <table className="w-full text-[10px] text-left border-collapse border border-gray-300">
+                <thead>
+                  <tr className="bg-gray-100 border-b border-gray-300">
+                    <th className="p-1 border-r">Date</th>
+                    <th className="p-1 border-r">Shift</th>
+                    <th className="p-1 border-r">Operator</th>
+                    <th className="p-1">Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dailyLogs.slice(0, 25).map((dl, i) => (
+                    <tr key={`prt-dl-${dl.id}-${i}`} className="border-b border-gray-200">
+                      <td className="p-1 border-r">{dl.date}</td>
+                      <td className="p-1 border-r">{dl.shift}</td>
+                      <td className="p-1 border-r">{dl.operatorName}</td>
+                      <td className="p-1 truncate max-w-xs">{dl.remarks}</td>
+                    </tr>
+                  ))}
+                  {dailyLogs.length === 0 && <tr><td colSpan={4} className="p-1 text-gray-500 italic">No shift logs recorded</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
         {/* Machine 360 Overview Header Card */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg grid grid-cols-1 md:grid-cols-3 gap-6 print:hidden">
           
           <div className="flex items-center gap-4">
             <img
@@ -298,7 +468,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
         </div>
 
         {/* 360 Tabs Navigation */}
-        <div className="flex border-b border-slate-800 gap-2 text-xs font-semibold overflow-x-auto">
+        <div className="flex border-b border-slate-800 gap-2 text-xs font-semibold overflow-x-auto print:hidden">
           {[
             { id: 'hmr', label: 'HMR History', icon: Clock, count: hmrLogs.length },
             { id: 'breakdowns', label: 'Breakdowns', icon: Wrench, count: bds.length },
@@ -311,7 +481,10 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
             return (
               <button
                 key={tab.id}
-                onClick={() => setActive360Tab(tab.id as any)}
+                onClick={() => {
+                  setActive360Tab(tab.id as any);
+                  setCurrentPage(1);
+                }}
                 className={`py-2.5 px-4 flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
                   active360Tab === tab.id
                     ? 'border-sky-500 text-sky-400 bg-sky-500/10'
@@ -329,7 +502,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
         </div>
 
         {/* 360 Tab Content */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm min-h-[250px]">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm min-h-[250px] print:hidden">
           {active360Tab === 'hmr' && (
             <div className="space-y-3">
               <h4 className="text-xs font-bold text-white uppercase tracking-wider">Historical Hour Meter Logs</h4>
@@ -337,7 +510,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
                 <p className="text-xs text-slate-500">No HMR logs recorded yet.</p>
               ) : (
                 <div className="space-y-2">
-                  {hmrLogs.map((l, idx) => (
+                  {hmrLogs.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((l, idx) => (
                     <div key={`mch-hmr-${l.id}-${idx}`} className="bg-slate-800/60 p-3 rounded-lg border border-slate-700/60 flex items-center justify-between text-xs">
                       <div>
                         <span className="font-bold text-sky-400">{l.currentHmr} hrs</span>
@@ -348,6 +521,13 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
                       </div>
                     </div>
                   ))}
+                  {hmrLogs.length > pageSize && (
+                    <Pagination
+                      currentPage={currentPage}
+                      totalPages={Math.ceil(hmrLogs.length / pageSize)}
+                      onPageChange={setCurrentPage}
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -360,7 +540,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
                 <p className="text-xs text-slate-500">No breakdowns logged for this machine.</p>
               ) : (
                 <div className="space-y-2">
-                  {bds.map((b, idx) => (
+                  {bds.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((b, idx) => (
                     <div key={`mch-bd-${b.id}-${idx}`} className="bg-slate-800/60 p-3 rounded-lg border border-slate-700/60 text-xs space-y-1">
                       <div className="flex items-center justify-between font-bold">
                         <span className={b.status === 'COMPLETED' || b.status === 'CLOSED' ? "text-emerald-400 font-bold" : "text-rose-400 font-bold"}>
@@ -378,6 +558,13 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
                       {b.rootCause && <p className="text-slate-400 text-[11px]"><strong className="text-slate-200">Root Cause:</strong> {b.rootCause}</p>}
                     </div>
                   ))}
+                  {bds.length > pageSize && (
+                    <Pagination
+                      currentPage={currentPage}
+                      totalPages={Math.ceil(bds.length / pageSize)}
+                      onPageChange={setCurrentPage}
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -391,18 +578,25 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
                   <p className="text-xs text-slate-500">No PM executions logged for this machine yet.</p>
                 ) : (
                   <div className="space-y-2">
-                    {pmExecutions.map((pe, idx) => (
+                    {pmExecutions.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((pe, idx) => (
                       <div key={`mch-pm-exe-${pe.id}-${idx}`} className="bg-slate-800/80 p-3.5 rounded-lg border border-slate-700/80 text-xs space-y-2">
                         <div className="flex items-center justify-between font-bold">
                           <span className="text-emerald-400">{pe.code} - {pe.scheduleTitle || pe.title || 'Executed PM'}</span>
                           <span className="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded text-[10px]">COMPLETED</span>
                         </div>
                         <p className="text-slate-300 text-[11px]">
-                          Executed by <strong className="text-slate-100">{pe.executedBy}</strong> &bull; Date: {new Date(pe.executedAt).toLocaleString()} &bull; HMR: {pe.executedHmr} hrs
+                          Executed by <strong className="text-slate-100">{pe.executedBy || pe.technicianName}</strong> &bull; Date: {new Date(pe.executedAt).toLocaleString()} &bull; HMR: {pe.executedHmr} hrs
                         </p>
                         {pe.generalRemarks && <p className="text-slate-400 text-[11px] italic">"{pe.generalRemarks}"</p>}
                       </div>
                     ))}
+                    {pmExecutions.length > pageSize && (
+                      <Pagination
+                        currentPage={currentPage}
+                        totalPages={Math.ceil(pmExecutions.length / pageSize)}
+                        onPageChange={setCurrentPage}
+                      />
+                    )}
                   </div>
                 )}
               </div>
@@ -437,7 +631,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
                 <p className="text-xs text-slate-500">No spare parts recorded for this machine.</p>
               ) : (
                 <div className="space-y-2">
-                  {machinePartsUsed.map((pu, idx) => (
+                  {machinePartsUsed.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((pu, idx) => (
                     <div key={`mch-part-${pu.id}-${idx}`} className="bg-slate-800/60 p-3 rounded-lg border border-slate-700/60 text-xs flex items-center justify-between">
                       <div>
                         <p className="font-bold text-sky-400">{pu.partNumber} - {pu.partName}</p>
@@ -449,6 +643,13 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
                       </div>
                     </div>
                   ))}
+                  {machinePartsUsed.length > pageSize && (
+                    <Pagination
+                      currentPage={currentPage}
+                      totalPages={Math.ceil(machinePartsUsed.length / pageSize)}
+                      onPageChange={setCurrentPage}
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -461,7 +662,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
                 <p className="text-xs text-slate-500">No shift log entries recorded for this machine.</p>
               ) : (
                 <div className="space-y-2">
-                  {dailyLogs.map((log, idx) => (
+                  {dailyLogs.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((log, idx) => (
                     <div key={`mch-log-${log.id}-${idx}`} className="bg-slate-800/60 p-3 rounded-lg border border-slate-700/60 text-xs space-y-1">
                       <div className="flex items-center justify-between font-bold">
                         <span className="text-sky-400">{log.date} &bull; {log.shift}</span>
@@ -476,6 +677,13 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
                       )}
                     </div>
                   ))}
+                  {dailyLogs.length > pageSize && (
+                    <Pagination
+                      currentPage={currentPage}
+                      totalPages={Math.ceil(dailyLogs.length / pageSize)}
+                      onPageChange={setCurrentPage}
+                    />
+                  )}
                 </div>
               )}
             </div>

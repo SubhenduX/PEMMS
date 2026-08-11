@@ -7,6 +7,7 @@ import {
 import { StorageService } from '../../services/storage';
 import { User, DailyLog } from '../../types';
 import { Pagination } from '../common/Pagination';
+import { WysiwygEditor } from '../common/WysiwygEditor';
 
 interface DailyLogsViewProps {
   currentUser: User;
@@ -289,12 +290,12 @@ export const DailyLogsView: React.FC<DailyLogsViewProps> = ({
           {/* Header Branding */}
           <div className="border-b border-slate-800 print:border-black pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <div className="flex items-center gap-2 text-sky-400 print:text-blue-700 font-black text-lg">
-                <Building2 className="w-6 h-6" />
-                <span>{settings.plantName || 'Industrial Plant Facility'}</span>
+              <div className="flex items-center gap-2 text-sky-400 print:text-black font-black text-xl">
+                <Building2 className="w-6 h-6 print:hidden" />
+                <span>Amrut Distilleries</span>
               </div>
-              <p className="text-xs text-slate-400 print:text-gray-600 mt-0.5">
-                Shift Activity Log Record &bull; Operations &amp; Engineering Department
+              <p className="text-xs text-slate-400 print:text-gray-700 mt-0.5 font-semibold">
+                Shift Activity Log Record &bull; Maintenance Department
               </p>
             </div>
 
@@ -387,20 +388,23 @@ export const DailyLogsView: React.FC<DailyLogsViewProps> = ({
               <FileText className="w-4 h-4 text-sky-400" />
               <span>Shift Remarks, Work Done &amp; Observations</span>
             </h4>
-            <p className="text-xs text-slate-100 leading-relaxed whitespace-pre-wrap font-sans bg-slate-900/80 p-4 rounded-lg border border-slate-800">
-              {selectedLog.remarks}
-            </p>
+            {selectedLog.remarks && selectedLog.remarks.includes('<') ? (
+              <div 
+                className="text-xs text-slate-100 leading-relaxed font-sans bg-slate-900/80 p-4 rounded-lg border border-slate-800 prose prose-invert max-w-none prose-xs"
+                dangerouslySetInnerHTML={{ __html: selectedLog.remarks }}
+              />
+            ) : (
+              <p className="text-xs text-slate-100 leading-relaxed whitespace-pre-wrap font-sans bg-slate-900/80 p-4 rounded-lg border border-slate-800">
+                {selectedLog.remarks}
+              </p>
+            )}
           </div>
 
-          {/* Sign-off Handover Footer */}
-          <div className="pt-8 border-t border-slate-800 print:border-gray-400 grid grid-cols-2 gap-8 text-center text-xs">
+          {/* Sign-off Footer — Single Logger Signature */}
+          <div className="pt-8 border-t border-slate-800 print:border-gray-400 max-w-xs mx-auto text-center text-xs">
             <div className="space-y-8">
               <div className="border-b border-slate-700 print:border-gray-400 h-10"></div>
-              <p className="font-semibold text-slate-300 print:text-black">Logging Operator Signature ({selectedLog.operatorName})</p>
-            </div>
-            <div className="space-y-8">
-              <div className="border-b border-slate-700 print:border-gray-400 h-10"></div>
-              <p className="font-semibold text-slate-300 print:text-black">Relieving Shift Engineer Verification</p>
+              <p className="font-bold text-slate-300 print:text-black">Logging Operator Signature ({selectedLog.operatorName})</p>
             </div>
           </div>
 
@@ -496,9 +500,18 @@ export const DailyLogsView: React.FC<DailyLogsViewProps> = ({
                   className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
                   required
                 >
-                  <option value="Shift A (06:00-14:00)">Shift A (06:00-14:00)</option>
-                  <option value="Shift B (14:00-22:00)">Shift B (14:00-22:00)</option>
-                  <option value="Shift C (22:00-06:00)">Shift C (22:00-06:00)</option>
+                  {(settings.shifts || []).map((s, idx) => (
+                    <option key={`dl-shift-${idx}`} value={`${s.name} (${s.startTime}-${s.endTime})`}>
+                      {s.name} ({s.startTime}-{s.endTime})
+                    </option>
+                  ))}
+                  {(!settings.shifts || settings.shifts.length === 0) && (
+                    <>
+                      <option value="Shift A (06:00-14:00)">Shift A (06:00-14:00)</option>
+                      <option value="Shift B (14:00-22:00)">Shift B (14:00-22:00)</option>
+                      <option value="Shift C (22:00-06:00)">Shift C (22:00-06:00)</option>
+                    </>
+                  )}
                 </select>
               </div>
             </div>
@@ -550,16 +563,14 @@ export const DailyLogsView: React.FC<DailyLogsViewProps> = ({
               />
             </div>
 
-            {/* Remarks / Observations */}
+            {/* Remarks / Observations (WYSIWYG Editor) */}
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">Shift Remarks / Activity Log *</label>
-              <textarea
+              <WysiwygEditor
                 value={remarks}
-                onChange={(e) => setRemarks(e.target.value)}
-                rows={6}
+                onChange={setRemarks}
                 placeholder="Detail equipment condition, checks performed, maintenance handovers, or anomalies noted during shift..."
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-xs text-slate-100 focus:border-sky-500 focus:outline-none leading-relaxed"
-                required
+                minHeight="150px"
               />
             </div>
 

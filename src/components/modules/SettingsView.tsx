@@ -33,6 +33,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ currentUser, onDataC
   const [issueStatuses, setIssueStatuses] = useState<string[]>(currentSettings.issueStatuses || []);
   const [safetyStatuses, setSafetyStatuses] = useState<string[]>(currentSettings.safetyStatuses || []);
 
+  // Plant Shifts State
+  const [shifts, setShifts] = useState<{ name: string; startTime: string; endTime: string }[]>(
+    currentSettings.shifts || [
+      { name: 'Shift A', startTime: '06:00', endTime: '14:00' },
+      { name: 'Shift B', startTime: '14:00', endTime: '22:00' },
+      { name: 'Shift C', startTime: '22:00', endTime: '06:00' }
+    ]
+  );
+  const [newShiftName, setNewShiftName] = useState('');
+  const [newShiftStart, setNewShiftStart] = useState('06:00');
+  const [newShiftEnd, setNewShiftEnd] = useState('14:00');
+
+  // Supervisors & Brand Names State
+  const [supervisors, setSupervisors] = useState<string[]>(
+    currentSettings.supervisors || ['Ramesh Kumar', 'Venkatesh Rao', 'Anil Sharma']
+  );
+  const [newSupervisor, setNewSupervisor] = useState('');
+
+  const [brandNames, setBrandNames] = useState<string[]>(
+    currentSettings.brandNames || ['Amrut Single Malt', 'Amrut Fusion', 'Amrut Amalgam', 'Amrut Two Indies']
+  );
+  const [newBrandName, setNewBrandName] = useState('');
+
   // New Item Inputs
   const [newDept, setNewDept] = useState('');
   const [newArea, setNewArea] = useState('');
@@ -68,11 +91,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ currentUser, onDataC
       issueSeverities,
       issueTagTypes,
       issueStatuses,
-      safetyStatuses
+      safetyStatuses,
+      shifts,
+      supervisors,
+      brandNames
     };
 
     StorageService.saveSettings(updated, currentUser);
-    alert('Plant settings & options updated successfully!');
+    alert('Plant settings, shifts & configuration updated successfully!');
     onDataChanged();
   };
 
@@ -482,6 +508,158 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ currentUser, onDataC
                       type="button"
                       onClick={() => handleRemoveFailureMode(idx)}
                       className="text-slate-500 hover:text-rose-400 p-1 ml-2"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Plant Shifts Configuration */}
+            <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
+              <h4 className="text-xs font-bold text-sky-400 flex items-center gap-1.5">
+                <Activity className="w-3.5 h-3.5" />
+                Plant Operational Shifts ({shifts.length})
+              </h4>
+
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  placeholder="Shift Name"
+                  value={newShiftName}
+                  onChange={(e) => setNewShiftName(e.target.value)}
+                  className="bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-200"
+                />
+                <input
+                  type="time"
+                  value={newShiftStart}
+                  onChange={(e) => setNewShiftStart(e.target.value)}
+                  className="bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-200"
+                />
+                <div className="flex gap-1">
+                  <input
+                    type="time"
+                    value={newShiftEnd}
+                    onChange={(e) => setNewShiftEnd(e.target.value)}
+                    className="flex-1 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-200"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (newShiftName.trim()) {
+                        setShifts([...shifts, { name: newShiftName.trim(), startTime: newShiftStart, endTime: newShiftEnd }]);
+                        setNewShiftName('');
+                      }
+                    }}
+                    className="bg-sky-600 hover:bg-sky-500 text-white px-2 py-1 rounded text-xs font-bold"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                {shifts.map((s, idx) => (
+                  <div key={idx} className="flex justify-between items-center bg-slate-900 p-2 rounded border border-slate-800 text-xs">
+                    <div>
+                      <span className="text-sky-300 font-bold">{s.name}</span>
+                      <span className="text-slate-400 text-[11px] ml-2">({s.startTime} - {s.endTime})</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShifts(shifts.filter((_, i) => i !== idx))}
+                      className="text-slate-500 hover:text-rose-400 p-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Plant Supervisors */}
+            <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
+              <h4 className="text-xs font-bold text-purple-400 flex items-center gap-1.5">
+                <Building className="w-3.5 h-3.5" />
+                Supervisors ({supervisors.length})
+              </h4>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Supervisor Name..."
+                  value={newSupervisor}
+                  onChange={(e) => setNewSupervisor(e.target.value)}
+                  className="flex-1 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-200"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (newSupervisor.trim() && !supervisors.includes(newSupervisor.trim())) {
+                      setSupervisors([...supervisors, newSupervisor.trim()]);
+                      setNewSupervisor('');
+                    }
+                  }}
+                  className="bg-purple-600 hover:bg-purple-500 text-white px-2.5 py-1.5 rounded text-xs font-bold"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                {supervisors.map((sp, idx) => (
+                  <div key={idx} className="flex justify-between items-center bg-slate-900 p-2 rounded border border-slate-800 text-xs">
+                    <span className="text-purple-300 font-medium">{sp}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSupervisors(supervisors.filter((_, i) => i !== idx))}
+                      className="text-slate-500 hover:text-rose-400 p-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Brand Names */}
+            <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
+              <h4 className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                <Wrench className="w-3.5 h-3.5" />
+                Production Brand Names ({brandNames.length})
+              </h4>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Brand Name..."
+                  value={newBrandName}
+                  onChange={(e) => setNewBrandName(e.target.value)}
+                  className="flex-1 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-200"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (newBrandName.trim() && !brandNames.includes(newBrandName.trim())) {
+                      setBrandNames([...brandNames, newBrandName.trim()]);
+                      setNewBrandName('');
+                    }
+                  }}
+                  className="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded text-xs font-bold"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                {brandNames.map((bn, idx) => (
+                  <div key={idx} className="flex justify-between items-center bg-slate-900 p-2 rounded border border-slate-800 text-xs">
+                    <span className="text-amber-300 font-medium">{bn}</span>
+                    <button
+                      type="button"
+                      onClick={() => setBrandNames(brandNames.filter((_, i) => i !== idx))}
+                      className="text-slate-500 hover:text-rose-400 p-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

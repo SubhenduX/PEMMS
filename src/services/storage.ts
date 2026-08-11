@@ -9,7 +9,7 @@
 import type {
   Machine, HmrLog, DailyLog, Breakdown, PmSchedule, PmExecution,
   SparePart, SparePartUsedLog, PmMasterChecklist, TrainingRecord,
-  MachineIssue, SafetyIssue, AuditLog, PlantKPIs, PlantSettings, User
+  MachineIssue, SafetyIssue, AuditLog, PlantKPIs, PlantSettings, User, HoldRecord
 } from '../types';
 
 // This object is populated by DataContext when it renders.
@@ -106,6 +106,15 @@ export const StorageService = {
   getSparePartsUsed: (): SparePartUsedLog[] => proxy('getSparePartsUsed', []),
   addSparePartUsed: (u: Partial<SparePartUsedLog>, user: User) => mutate('addSparePartUsed', u, user),
   deleteSparePartUsed: (id: string, user: User) => mutate('deleteSparePartUsed', id, user),
+
+  // Hold Records
+  getHoldRecords: (): HoldRecord[] => proxy('getHoldRecords', []),
+  getHoldRecordById: (id: string): HoldRecord | null => mutate('getHoldRecordById', id) ?? null,
+  saveHoldRecord: (rec: HoldRecord, user: User) => mutate('saveHoldRecord', rec, user),
+  addHoldRecord: (rec: Partial<HoldRecord>, user: User) => mutate('addHoldRecord', rec, user),
+  updateHoldRecord: (rec: HoldRecord, user: User) => mutate('updateHoldRecord', rec, user),
+  deleteHoldRecord: (id: string, user: User) => mutate('deleteHoldRecord', id, user),
+
 
   // Training
   getTrainings: (): TrainingRecord[] => proxy('getTrainings', []),

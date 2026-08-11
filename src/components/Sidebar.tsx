@@ -16,7 +16,8 @@ import {
   Settings,
   X,
   Menu,
-  ChevronRight
+  ChevronRight,
+  PackageX
 } from 'lucide-react';
 
 export type ActiveTab = 
@@ -25,6 +26,7 @@ export type ActiveTab =
   | 'hmr'
   | 'daily-logs'
   | 'breakdowns'
+  | 'hold'
   | 'pm'
   | 'pm-settings'
   | 'spare-parts'
@@ -72,6 +74,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       badge: openBreakdownsCount > 0 ? openBreakdownsCount : undefined, 
       badgeColor: 'bg-rose-500 text-white' 
     },
+    { id: 'hold', label: 'On Hold Records', icon: PackageX },
     { 
       id: 'pm', 
       label: 'PM Planner & Execution', 
@@ -97,7 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* 1. Desktop Permanent Sidebar */}
-      <aside className="hidden lg:flex w-64 bg-slate-900 border-r border-slate-800 flex-col shrink-0 min-h-[calc(100vh-4rem)]">
+      <aside className="hidden lg:flex w-64 bg-slate-900 border-r border-slate-800 flex-col shrink-0 min-h-[calc(100vh-4rem)] print:hidden">
         <div className="p-4 border-b border-slate-800">
           <p className="text-[11px] font-bold text-slate-400 tracking-wider uppercase">Navigation Modules</p>
         </div>
@@ -202,7 +205,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       {/* 3. Mobile Bottom Navigation Bar (High Frequency Actions) */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 border-t border-slate-800 backdrop-blur-md px-2 py-1.5 flex items-center justify-around text-[10px] font-semibold text-slate-400">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 border-t border-slate-800 backdrop-blur-md px-2 py-1.5 flex items-center justify-around text-[10px] font-semibold text-slate-400 print:hidden">
         
         <button
           onClick={() => handleMobileNav('dashboard')}
